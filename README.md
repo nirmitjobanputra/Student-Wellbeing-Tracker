@@ -6,3 +6,29 @@ The Student Wellbeing Office has therefore asked your development team to design
 2.	Provide simple analytics – e.g. calculate average attendance per student, identify weeks with higher stress levels, or visualise changes over time.
 3.	Allow the authorised users to create, read, update and delete (CRUD) the data.
 The prototype does not need to be production-ready. Still, it should demonstrate how such a system could be developed in Python, with a relational database backend, and include some simple data analysis and visualisation features.
+
+## Installation
+
+To set up the project locally, follow these steps:
+
+1.  **Clone the repository** or download the source code.
+2.  **Create a virtual environment**
+    python3 -m venv .venv
+3.  **Activate the virtual environment**:
+    *   On macOS:
+        source .venv/bin/activate
+    *   On Windows:
+        .venv\Scripts\activate
+
+4.  **Install dependencies**:
+    pip install -r requirements.txt
+
+## Usage
+
+To run the application:
+
+streamlit run app.py
+
+To run the tests:
+
+pytest
