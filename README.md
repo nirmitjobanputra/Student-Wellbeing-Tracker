@@ -12,23 +12,34 @@ The prototype does not need to be production-ready. Still, it should demonstrate
 To set up the project locally, follow these steps:
 
 1.  **Clone the repository** or download the source code.
-2.  **Create a virtual environment**
+2.  **Create a virtual environment**:
+    ```bash
     python3 -m venv .venv
+    ```
 3.  **Activate the virtual environment**:
-    *   On macOS:
+    *   On macOS/Linux:
+        ```bash
         source .venv/bin/activate
+        ```
     *   On Windows:
+        ```bash
         .venv\Scripts\activate
-
+        ```
 4.  **Install dependencies**:
+    ```bash
     pip install -r requirements.txt
+    ```
 
 ## Usage
 
 To run the application:
 
+```bash
 streamlit run app.py
+```
 
 To run the tests:
 
+```bash
 pytest
+```
