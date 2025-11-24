@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Python
 __pycache__/
 *.pyc
@@ -31,3 +32,9 @@ coverage.xml
 
 # OS
 .DS_Store
+=======
+# Ignore Word and Office files
+*.doc
+*.docx
+~$*
+>>>>>>> 11d4cd4 (Add gitignore to ignore local Word documents)
