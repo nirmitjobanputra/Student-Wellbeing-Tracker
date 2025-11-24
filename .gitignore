@@ -37,3 +37,5 @@ coverage.xml
 *.docx
 ~$*
 
+# VS Code settings
+.vscode/
