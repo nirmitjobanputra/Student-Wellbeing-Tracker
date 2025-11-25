@@ -3,15 +3,15 @@ import sqlite3
 DB_PATH = "PAI_Group.db"
 
 TABLES = [
-    "students",
-    "course_directors",
-    "courses",
-    "enrolments",
-    "weekly_survey",
-    "weekly_attendance",
-    "assignments",
-    "assignment_submissions",
-    "roles",
+    "Role",
+    "Student",
+    "[User]",              # quoted because it's a reserved-ish word
+    "Course",
+    "StudentCourse",
+    "Survey",
+    "Attendance",
+    "Assignment",
+    "AssignmentSubmission",
 ]
 
 def preview_table(table_name, n=5):
