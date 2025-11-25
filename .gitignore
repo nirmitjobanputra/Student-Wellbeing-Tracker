@@ -31,3 +31,11 @@ coverage.xml
 
 # OS
 .DS_Store
+
+# Ignore Word and Office files
+*.doc
+*.docx
+~$*
+
+# VS Code settings
+.vscode/
