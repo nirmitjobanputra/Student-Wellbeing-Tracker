@@ -1,90 +1,101 @@
--- Enable foreign keys (do this right after connecting in Python as well)
-PRAGMA foreign_keys = ON;
-
------------------------------------------------------------------------
--- Core entities
------------------------------------------------------------------------
-
-CREATE TABLE IF NOT EXISTS roles (
-    role_id   INTEGER PRIMARY KEY,
-    role_name TEXT NOT NULL UNIQUE   -- e.g. 'student', 'director', 'admin'
+CREATE TABLE IF NOT EXISTS Role (
+    Role_ID INTEGER PRIMARY KEY,
+    Name TEXT NOT NULL,
+    TimeStampUTC_Create DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    TimeStampUTC_Amend DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    Role_UID TEXT NOT NULL DEFAULT (lower(hex(randomblob(16)))),
+    CONSTRAINT UQ_Role_Name UNIQUE (Name)
 );
 
-CREATE TABLE IF NOT EXISTS students (
-    student_id   INTEGER PRIMARY KEY,
-    student_name TEXT NOT NULL
+CREATE TABLE IF NOT EXISTS User (
+    User_ID INTEGER PRIMARY KEY,
+    Role_ID INTEGER NOT NULL,
+    Email TEXT NOT NULL,
+    First_Name TEXT NOT NULL,
+    Last_Name TEXT NOT NULL,
+    Password TEXT NOT NULL,
+    TimeStampUTC_Create DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    TimeStampUTC_Amend DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    User_UID TEXT NOT NULL DEFAULT (lower(hex(randomblob(16)))),
+    CONSTRAINT FK_User_Role FOREIGN KEY (Role_ID) REFERENCES Role(Role_ID)
 );
 
-CREATE TABLE IF NOT EXISTS course_directors (
-    director_id   INTEGER PRIMARY KEY,
-    director_name TEXT NOT NULL
+CREATE UNIQUE INDEX IF NOT EXISTS [IX_User_Email] ON [User] ([Email]);
+
+CREATE TABLE IF NOT EXISTS Student (
+    Student_ID INTEGER PRIMARY KEY,
+    First_Name TEXT NOT NULL,
+    Last_Name TEXT NOT NULL,
+    TimeStampUTC_Create DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    TimeStampUTC_Amend DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    Student_UID TEXT NOT NULL DEFAULT (lower(hex(randomblob(16))))
 );
 
-CREATE TABLE IF NOT EXISTS courses (
-    course_id         INTEGER PRIMARY KEY,
-    course_name       TEXT NOT NULL,
-    weeks             INTEGER NOT NULL CHECK (weeks > 0),
-    sessions_per_week INTEGER NOT NULL CHECK (sessions_per_week > 0),
-    director_id       INTEGER,
-    FOREIGN KEY (director_id)
-        REFERENCES course_directors(director_id)
+CREATE TABLE IF NOT EXISTS Course (
+    Course_ID INTEGER PRIMARY KEY,
+    User_ID INTEGER NOT NULL,
+    Name TEXT NOT NULL,
+    Weeks INTEGER NOT NULL,
+    SessionsPerWeek INTEGER NOT NULL,
+    TimeStampUTC_Create DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    TimeStampUTC_Amend DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    Course_UID TEXT NOT NULL DEFAULT (lower(hex(randomblob(16)))),
+    CONSTRAINT FK_Course_User FOREIGN KEY (User_ID) REFERENCES User(User_ID),
+    CONSTRAINT UQ_Course_Name UNIQUE (Name)
 );
 
------------------------------------------------------------------------
--- Relationships (Student–Course, Weekly Survey, Weekly Attendance)
------------------------------------------------------------------------
-
--- Student Course (your group's "Student Course" table)
-CREATE TABLE IF NOT EXISTS enrolments (
-    enrolment_id INTEGER PRIMARY KEY,
-    student_id   INTEGER NOT NULL,
-    course_id    INTEGER NOT NULL,
-    FOREIGN KEY (student_id) REFERENCES students(student_id),
-    FOREIGN KEY (course_id)  REFERENCES courses(course_id),
-    UNIQUE(student_id, course_id)
+CREATE TABLE IF NOT EXISTS StudentCourse(
+    StudentCourse_ID INTEGER PRIMARY KEY,
+    Course_ID INTEGER NOT NULL,
+    Student_ID INTEGER NOT NULL,
+    TimeStampUTC_Create DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    TimeStampUTC_Amend DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    StudentCourse_UID TEXT NOT NULL DEFAULT (lower(hex(randomblob(16)))),
+    CONSTRAINT FK_StudentCourse_Course FOREIGN KEY (Course_ID) REFERENCES Course(Course_ID),
+    CONSTRAINT FK_StudentCourse_Student FOREIGN KEY (Student_ID) REFERENCES Student(Student_ID)
 );
 
--- Survey (Weekly)
-CREATE TABLE IF NOT EXISTS weekly_survey (
-    survey_id       INTEGER PRIMARY KEY,
-    student_id      INTEGER NOT NULL,
-    survey_date     DATE NOT NULL,
-    week_num        INTEGER NOT NULL,
-    stress_level    INTEGER NOT NULL CHECK (stress_level BETWEEN 1 AND 5),
-    avg_hours_sleep REAL CHECK (avg_hours_sleep BETWEEN 0 AND 24),
-    FOREIGN KEY (student_id) REFERENCES students(student_id)
+CREATE TABLE IF NOT EXISTS Survey(
+    Survey_ID INTEGER PRIMARY KEY,
+    Date DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    StressLevel INTEGER NOT NULL,
+    AvgSleepHours INTEGER NOT NULL,
+    TimeStampUTC_Create DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    TimeStampUTC_Amend DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    Survey_UID TEXT NOT NULL DEFAULT (lower(hex(randomblob(16))))
 );
 
--- Attendance (Weekly)
-CREATE TABLE IF NOT EXISTS weekly_attendance (
-    attendance_id     INTEGER PRIMARY KEY,
-    student_id        INTEGER NOT NULL,
-    course_id         INTEGER NOT NULL,
-    week_num          INTEGER NOT NULL,
-    sessions_attended INTEGER NOT NULL,
-    FOREIGN KEY (student_id) REFERENCES students(student_id),
-    FOREIGN KEY (course_id)  REFERENCES courses(course_id),
-    UNIQUE(student_id, course_id, week_num)
+CREATE TABLE IF NOT EXISTS AssignmentSubmission(
+    AssignemtSubmission_ID INTEGER PRIMARY KEY,
+    Student_ID INTEGER NOT NULL,
+    SubmittedTime DATETIME NOT NULL,
+    GradePercentage REAL NOT NULL,
+    TimeStampUTC_Create DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    TimeStampUTC_Amend DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    AssignemtSubmission_UID TEXT NOT NULL DEFAULT (lower(hex(randomblob(16)))),
+    CONSTRAINT FK_AssignemtSubmission_Student FOREIGN KEY (Student_ID) REFERENCES Student(Student_ID)
 );
 
------------------------------------------------------------------------
--- Assignments & Submissions
------------------------------------------------------------------------
-
-CREATE TABLE IF NOT EXISTS assignments (
-    assignment_id INTEGER PRIMARY KEY,
-    course_id     INTEGER NOT NULL,
-    name          TEXT NOT NULL,
-    deadline      DATE NOT NULL,      -- store as 'YYYY-MM-DD'
-    FOREIGN KEY (course_id) REFERENCES courses(course_id)
+CREATE TABLE IF NOT EXISTS Attendance(
+    Attendance_ID INTEGER PRIMARY KEY,
+    Course_ID INTEGER NOT NULL,
+    Student_ID INTEGER NOT NULL,
+    Week INTEGER NOT NULL,
+    SessionsAttended INTEGER NOT NULL,
+    TimeStampUTC_Create DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    TimeStampUTC_Amend DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    Attendance_UID TEXT NOT NULL DEFAULT (lower(hex(randomblob(16)))),
+    CONSTRAINT FK_Attendance_Student FOREIGN KEY (Student_ID) REFERENCES Student(Student_ID),
+    CONSTRAINT FK_Attendance_Course FOREIGN KEY (Course_ID) REFERENCES Course(Course_ID)
 );
 
-CREATE TABLE IF NOT EXISTS assignment_submissions (
-    submission_id     INTEGER PRIMARY KEY,
-    assignment_id     INTEGER NOT NULL,
-    student_id        INTEGER NOT NULL,
-    submitted_time    TEXT NOT NULL,  -- ISO datetime string 'YYYY-MM-DD HH:MM:SS'
-    grade_percentage  REAL CHECK (grade_percentage BETWEEN 0 AND 100),
-    FOREIGN KEY (assignment_id) REFERENCES assignments(assignment_id),
-    FOREIGN KEY (student_id)   REFERENCES students(student_id)
+CREATE TABLE IF NOT EXISTS Assignment(
+    Assignment_ID INTEGER PRIMARY KEY,
+    Course_ID INTEGER NOT NULL,
+    Name TEXT NOT NULL,
+    Deadline DATETIME NOT NULL,
+    TimeStampUTC_Create DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    TimeStampUTC_Amend DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    Assignment_UID TEXT NOT NULL DEFAULT (lower(hex(randomblob(16)))),
+    CONSTRAINT FK_Assignment_Course FOREIGN KEY (Course_ID) REFERENCES Course(Course_ID)
 );
