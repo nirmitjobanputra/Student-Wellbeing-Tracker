@@ -7,7 +7,16 @@ CREATE TABLE IF NOT EXISTS Role (
     CONSTRAINT UQ_Role_Name UNIQUE (Name)
 );
 
-CREATE TABLE IF NOT EXISTS User (
+CREATE TABLE IF NOT EXISTS Student (
+    Student_ID INTEGER PRIMARY KEY,
+    First_Name TEXT NOT NULL,
+    Last_Name TEXT NOT NULL,
+    TimeStampUTC_Create DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    TimeStampUTC_Amend DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    Student_UID TEXT NOT NULL DEFAULT (lower(hex(randomblob(16))))
+);
+
+CREATE TABLE IF NOT EXISTS [User] (
     User_ID INTEGER PRIMARY KEY,
     Role_ID INTEGER NOT NULL,
     Email TEXT NOT NULL,
@@ -22,15 +31,6 @@ CREATE TABLE IF NOT EXISTS User (
 
 CREATE UNIQUE INDEX IF NOT EXISTS [IX_User_Email] ON [User] ([Email]);
 
-CREATE TABLE IF NOT EXISTS Student (
-    Student_ID INTEGER PRIMARY KEY,
-    First_Name TEXT NOT NULL,
-    Last_Name TEXT NOT NULL,
-    TimeStampUTC_Create DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    TimeStampUTC_Amend DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    Student_UID TEXT NOT NULL DEFAULT (lower(hex(randomblob(16))))
-);
-
 CREATE TABLE IF NOT EXISTS Course (
     Course_ID INTEGER PRIMARY KEY,
     User_ID INTEGER NOT NULL,
@@ -40,11 +40,22 @@ CREATE TABLE IF NOT EXISTS Course (
     TimeStampUTC_Create DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     TimeStampUTC_Amend DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     Course_UID TEXT NOT NULL DEFAULT (lower(hex(randomblob(16)))),
-    CONSTRAINT FK_Course_User FOREIGN KEY (User_ID) REFERENCES User(User_ID),
+    CONSTRAINT FK_Course_User FOREIGN KEY (User_ID) REFERENCES [User](User_ID),
     CONSTRAINT UQ_Course_Name UNIQUE (Name)
 );
 
-CREATE TABLE IF NOT EXISTS StudentCourse(
+CREATE TABLE IF NOT EXISTS Assignment (
+    Assignment_ID INTEGER PRIMARY KEY,
+    Course_ID INTEGER NOT NULL,
+    Name TEXT NOT NULL,
+    Deadline DATETIME NOT NULL,
+    TimeStampUTC_Create DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    TimeStampUTC_Amend DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    Assignment_UID TEXT NOT NULL DEFAULT (lower(hex(randomblob(16)))),
+    CONSTRAINT FK_Assignment_Course FOREIGN KEY (Course_ID) REFERENCES Course(Course_ID)
+);
+
+CREATE TABLE IF NOT EXISTS StudentCourse (
     StudentCourse_ID INTEGER PRIMARY KEY,
     Course_ID INTEGER NOT NULL,
     Student_ID INTEGER NOT NULL,
@@ -55,28 +66,32 @@ CREATE TABLE IF NOT EXISTS StudentCourse(
     CONSTRAINT FK_StudentCourse_Student FOREIGN KEY (Student_ID) REFERENCES Student(Student_ID)
 );
 
-CREATE TABLE IF NOT EXISTS Survey(
+CREATE TABLE IF NOT EXISTS Survey (
     Survey_ID INTEGER PRIMARY KEY,
-    Date DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    Student_ID INTEGER NOT NULL,
+    Date DATETIME NOT NULL DEFAULT,
     StressLevel INTEGER NOT NULL,
     AvgSleepHours INTEGER NOT NULL,
     TimeStampUTC_Create DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     TimeStampUTC_Amend DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    Survey_UID TEXT NOT NULL DEFAULT (lower(hex(randomblob(16))))
+    Survey_UID TEXT NOT NULL DEFAULT (lower(hex(randomblob(16)))),
+    CONSTRAINT FK_Survey_Student FOREIGN KEY (Student_ID) REFERENCES Student(Student_ID)
 );
 
-CREATE TABLE IF NOT EXISTS AssignmentSubmission(
-    AssignemtSubmission_ID INTEGER PRIMARY KEY,
+CREATE TABLE IF NOT EXISTS AssignmentSubmission (
+    AssignmentSubmission_ID INTEGER PRIMARY KEY,
+    Assignment_ID INTEGER NOT NULL,
     Student_ID INTEGER NOT NULL,
     SubmittedTime DATETIME NOT NULL,
     GradePercentage REAL NOT NULL,
     TimeStampUTC_Create DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     TimeStampUTC_Amend DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    AssignemtSubmission_UID TEXT NOT NULL DEFAULT (lower(hex(randomblob(16)))),
-    CONSTRAINT FK_AssignemtSubmission_Student FOREIGN KEY (Student_ID) REFERENCES Student(Student_ID)
+    AssignmentSubmission_UID TEXT NOT NULL DEFAULT (lower(hex(randomblob(16)))),
+    CONSTRAINT FK_AssignmentSubmission_Assignment FOREIGN KEY (Assignment_ID) REFERENCES Assignment(Assignment_ID),
+    CONSTRAINT FK_AssignmentSubmission_Student FOREIGN KEY (Student_ID) REFERENCES Student(Student_ID)
 );
 
-CREATE TABLE IF NOT EXISTS Attendance(
+CREATE TABLE IF NOT EXISTS Attendance (
     Attendance_ID INTEGER PRIMARY KEY,
     Course_ID INTEGER NOT NULL,
     Student_ID INTEGER NOT NULL,
@@ -87,15 +102,4 @@ CREATE TABLE IF NOT EXISTS Attendance(
     Attendance_UID TEXT NOT NULL DEFAULT (lower(hex(randomblob(16)))),
     CONSTRAINT FK_Attendance_Student FOREIGN KEY (Student_ID) REFERENCES Student(Student_ID),
     CONSTRAINT FK_Attendance_Course FOREIGN KEY (Course_ID) REFERENCES Course(Course_ID)
-);
-
-CREATE TABLE IF NOT EXISTS Assignment(
-    Assignment_ID INTEGER PRIMARY KEY,
-    Course_ID INTEGER NOT NULL,
-    Name TEXT NOT NULL,
-    Deadline DATETIME NOT NULL,
-    TimeStampUTC_Create DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    TimeStampUTC_Amend DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    Assignment_UID TEXT NOT NULL DEFAULT (lower(hex(randomblob(16)))),
-    CONSTRAINT FK_Assignment_Course FOREIGN KEY (Course_ID) REFERENCES Course(Course_ID)
 );
