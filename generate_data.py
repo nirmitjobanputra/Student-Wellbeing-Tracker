@@ -13,7 +13,7 @@ random.seed(42)
 # ---------- ROLES ----------
 
 def insert_roles():
-    """Insert basic roles into Role table."""
+    # Insert basic roles into Role table.
     conn = sqlite3.connect(DB_PATH)
     cur = conn.cursor()
 
@@ -31,7 +31,7 @@ def insert_roles():
 # ---------- STUDENTS ----------
 
 def insert_students(n=50):
-    """Insert fake students into Student table."""
+    # Insert fake students into Student table.
     conn = sqlite3.connect(DB_PATH)
     cur = conn.cursor()
 
@@ -102,10 +102,10 @@ def insert_users(n_directors=7, n_admins=2):
 # ---------- COURSES ----------
 
 def insert_courses():
-    """
-    Insert courses into Course table.
-    Each course is assigned to a director user.
-    """
+    
+    # Insert courses into Course table.
+    # Each course is assigned to a director user.
+    
     conn = sqlite3.connect(DB_PATH)
     cur = conn.cursor()
 
@@ -161,9 +161,9 @@ def insert_courses():
 # ---------- STUDENT–COURSE LINKS ----------
 
 def insert_student_courses(max_courses_per_student=1):
-    """
-    Link each student to 1–max_courses_per_student random courses in StudentCourse.
-    """
+    
+    # Link each student to 1–max_courses_per_student random courses in StudentCourse.
+    
     conn = sqlite3.connect(DB_PATH)
     cur = conn.cursor()
 
@@ -198,10 +198,10 @@ def insert_student_courses(max_courses_per_student=1):
 # ---------- SURVEYS ----------
 
 def insert_surveys(n_weeks=12, start_date=date(2025, 1, 6)):
-    """
-    One survey per student per week.
-    Uses Survey(Student_ID, Date, StressLevel, AvgSleepHours).
-    """
+    
+    # One survey per student per week.
+    # Uses Survey(Student_ID, Date, StressLevel, AvgSleepHours).
+    
     conn = sqlite3.connect(DB_PATH)
     cur = conn.cursor()
 
@@ -247,10 +247,10 @@ def insert_surveys(n_weeks=12, start_date=date(2025, 1, 6)):
 # ---------- ATTENDANCE ----------
 
 def insert_attendance():
-    """
-    Attendance per student–course per week, based on Course.Weeks and SessionsPerWeek.
-    Fills Attendance(Course_ID, Student_ID, Week, SessionsAttended).
-    """
+    
+    # Attendance per student–course per week, based on Course.Weeks and SessionsPerWeek.
+    # Fills Attendance(Course_ID, Student_ID, Week, SessionsAttended).
+    
     conn = sqlite3.connect(DB_PATH)
     cur = conn.cursor()
 
@@ -291,10 +291,10 @@ def insert_attendance():
 # ---------- ASSIGNMENTS ----------
 
 def insert_assignments(assignments_per_course=3, start_date=date(2025, 1, 6)):
-    """
-    Create a few assignments per course with deadlines spread over the term.
-    Uses Assignment(Course_ID, Name, Deadline).
-    """
+    
+    # Create a few assignments per course with deadlines spread over the term.
+    # Uses Assignment(Course_ID, Name, Deadline).
+    
     conn = sqlite3.connect(DB_PATH)
     cur = conn.cursor()
 
@@ -333,10 +333,10 @@ def insert_assignments(assignments_per_course=3, start_date=date(2025, 1, 6)):
 # ---------- ASSIGNMENT SUBMISSIONS ----------
 
 def insert_assignment_submissions(submit_prob=0.9):
-    """
-    Create assignment submissions with grades for students who are enrolled in the course.
-    Uses AssignmentSubmission(Assignment_ID, Student_ID, SubmittedTime, GradePercentage).
-    """
+    
+    # Create assignment submissions with grades for students who are enrolled in the course.
+    # Uses AssignmentSubmission(Assignment_ID, Student_ID, SubmittedTime, GradePercentage).
+    
     conn = sqlite3.connect(DB_PATH)
     cur = conn.cursor()
 
