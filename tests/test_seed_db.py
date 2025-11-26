@@ -4,10 +4,13 @@ from sqlalchemy.orm import sessionmaker
 import sys
 import os
 
-# Add parent directory to path to import models and seed_db
-sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+# Add parent directory to path to import seed_db
+root_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.append(root_dir)
+# Add app directory to path to import models (avoiding app.py conflict)
+sys.path.append(os.path.join(root_dir, 'app'))
 
-from models import Base, Role
+from models.models import Base, Role
 from seed_db import seed_data
 
 @pytest.fixture
