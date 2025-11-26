@@ -177,8 +177,10 @@ class AuthService:
                               cookie_key: str = 'pai_secret_key_2025',
                               cookie_expiry_days: int = 30) -> Dict[str, Any]:
         """
-        Build the complete authentication config for streamlit-authenticator.
         
+        Generally speaking we shouldn't hardcode these cookie values, for security reasons
+        but it is necessary for this prototype
+
         Args:
             cookie_name: Name of the authentication cookie
             cookie_key: Secret key for signing the cookie
