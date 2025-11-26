@@ -1,24 +1,24 @@
 import sqlite3
 
-DB_PATH = "PAI_Group.db"
+DB_PATH = "pai_group.db"
 
 TABLES = [
-    "students",
-    "course_directors",
-    "courses",
-    "enrolments",
-    "weekly_survey",
-    "weekly_attendance",
-    "assignments",
-    "assignment_submissions",
-    "roles",
+    "Role",
+    "Student",
+    "[User]",              # quoted because it's a reserved-ish word
+    "Course",
+    "StudentCourse",
+    "Survey",
+    "Attendance",
+    "Assignment",
+    "AssignmentSubmission",
 ]
 
 def preview_table(table_name, n=5):
     conn = sqlite3.connect(DB_PATH)
     cur = conn.cursor()
 
-    print(f"\n=== {table_name} (up to {n} rows) ===")
+    print(f"\n {table_name} (up to {n} rows)")
     try:
         cur.execute(f"SELECT * FROM {table_name} LIMIT {n};")
         rows = cur.fetchall()

@@ -17,7 +17,7 @@ def init_db():
     
     engine = create_engine(DB_URL)
     Base.metadata.create_all(engine)
-    print(f"Database {DB_NAME} initialised successfully")
+    print(f"Database {DB_NAME} initialized successfully")
     return engine
 
 def seed_data(engine):
