@@ -1,9 +1,16 @@
-from models.models import Base, Role, User
-from sqlalchemy import create_engine
+from app.models.models import Base, Role, User
+import sqlite3
+import bcrypt
 from sqlalchemy.orm import sessionmaker
+from sqlalchemy import create_engine
 import sys
 import os
-import bcrypt
+
+# Ensure project root is on sys.path
+PROJECT_ROOT = os.path.dirname(__file__)
+if PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, PROJECT_ROOT)
+
 
 # Add app directory to path to avoid conflict with app.py
 sys.path.append(os.path.join(os.path.dirname(__file__), 'app'))
@@ -11,6 +18,7 @@ sys.path.append(os.path.join(os.path.dirname(__file__), 'app'))
 
 DB_NAME = 'pai_group.db'
 DB_URL = f'sqlite:///{DB_NAME}'
+SCHEMA_PATH = os.path.join(os.path.dirname(__file__), 'schema.sql')
 
 # ============================================================================
 # HARDCODED TEST CREDENTIALS - For development/testing only
