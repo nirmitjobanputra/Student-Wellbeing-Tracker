@@ -1,7 +1,12 @@
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
+import sys
 import os
-from models import Base, Role
+
+# Add app directory to path to avoid conflict with app.py
+sys.path.append(os.path.join(os.path.dirname(__file__), 'app'))
+
+from models.models import Base, Role
 
 DB_NAME = 'pai_group.db'
 DB_URL = f'sqlite:///{DB_NAME}'

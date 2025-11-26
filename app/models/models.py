@@ -1,9 +1,8 @@
 from sqlalchemy import Column, Integer, String, DateTime, ForeignKey, Float
 from sqlalchemy.orm import declarative_base, relationship
 from sqlalchemy.sql import func
+from db.base import Base
 import uuid
-
-Base = declarative_base()
 
 def generate_uuid():
     return str(uuid.uuid4())
@@ -67,6 +66,7 @@ class StudentCourse(Base):
 class Survey(Base):
     __tablename__ = 'Survey'
     Survey_ID = Column(Integer, primary_key=True)
+    Student_ID = Column(Integer, ForeignKey('Student.Student_ID'), nullable=False)
     Date = Column(DateTime, nullable=False, default=func.now())
     StressLevel = Column(Integer, nullable=False)
     AvgSleepHours = Column(Integer, nullable=False)
@@ -74,9 +74,12 @@ class Survey(Base):
     TimeStampUTC_Amend = Column(DateTime, nullable=False, default=func.now(), onupdate=func.now())
     Survey_UID = Column(String(36), nullable=False, default=generate_uuid)
 
+    student = relationship("Student")
+
 class AssignmentSubmission(Base):
     __tablename__ = 'AssignmentSubmission'
     AssignmentSubmission_ID = Column(Integer, primary_key=True)
+    Assignment_ID = Column(Integer, ForeignKey('Assignment.Assignment_ID'), nullable=False)
     Student_ID = Column(Integer, ForeignKey('Student.Student_ID'), nullable=False)
     SubmittedTime = Column(DateTime, nullable=False)
     GradePercentage = Column(Float, nullable=False)
@@ -85,6 +88,7 @@ class AssignmentSubmission(Base):
     AssignmentSubmission_UID = Column(String(36), nullable=False, default=generate_uuid)
 
     student = relationship("Student")
+    assignment = relationship("Assignment")
 
 class Attendance(Base):
     __tablename__ = 'Attendance'
