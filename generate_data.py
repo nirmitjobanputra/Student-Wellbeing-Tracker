@@ -379,7 +379,7 @@ def insert_assignment_submissions(submit_prob=0.9):
 if __name__ == "__main__":
     # Generate the data
     insert_students(50)
-    insert_users(n_directors=7, n_admins=2)
+    # insert_users(n_directors=7, n_admins=2)
     insert_courses()
     insert_student_courses(max_courses_per_student=1)
     insert_surveys(n_weeks=12, start_date=date(2025, 1, 6))
