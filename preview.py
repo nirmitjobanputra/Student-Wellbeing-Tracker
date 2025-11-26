@@ -1,6 +1,6 @@
 import sqlite3
 
-DB_PATH = "PAI_Group.db"
+DB_PATH = "pai_group.db"
 
 TABLES = [
     "Role",
