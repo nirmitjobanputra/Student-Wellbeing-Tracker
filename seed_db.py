@@ -43,7 +43,8 @@ def init_db():
     conn.close()
 
     engine = create_engine(DB_URL)
-    print(f"Database {DB_NAME} initialised successfully")
+    Base.metadata.create_all(engine)
+    print(f"Database {DB_NAME} initialized successfully")
     return engine
 
 
