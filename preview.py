@@ -18,7 +18,7 @@ def preview_table(table_name, n=5):
     conn = sqlite3.connect(DB_PATH)
     cur = conn.cursor()
 
-    print(f"\n=== {table_name} (up to {n} rows) ===")
+    print(f"\n {table_name} (up to {n} rows)")
     try:
         cur.execute(f"SELECT * FROM {table_name} LIMIT {n};")
         rows = cur.fetchall()

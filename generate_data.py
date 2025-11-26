@@ -9,26 +9,7 @@ fake = Faker()
 Faker.seed(42)   # makes synthetic data the same every time
 random.seed(42)
 
-
-# ---------- ROLES ----------
-
-def insert_roles():
-    # Insert basic roles into Role table.
-    conn = sqlite3.connect(DB_PATH)
-    cur = conn.cursor()
-
-    roles = [("student",), ("director",), ("admin",)]
-    cur.executemany(
-        "INSERT OR IGNORE INTO Role (Name) VALUES (?);",
-        roles
-    )
-
-    conn.commit()
-    conn.close()
-    print("Roles inserted.")
-
-
-# ---------- STUDENTS ----------
+# STUDENTS
 
 def insert_students(n=50):
     # Insert fake students into Student table.
@@ -47,7 +28,7 @@ def insert_students(n=50):
     print(f"{n} students inserted.")
 
 
-# ---------- USERS (DIRECTORS / ADMINS) ----------
+# USERS (DIRECTORS / ADMINS)
 
 def _get_role_id(cur, role_name: str) -> int:
     cur.execute("SELECT Role_ID FROM Role WHERE Name = ?;", (role_name,))
@@ -58,10 +39,10 @@ def _get_role_id(cur, role_name: str) -> int:
 
 
 def insert_users(n_directors=7, n_admins=2):
-    """
-    Insert fake users into [User] table.
-    Directors will be used as course owners (FK in Course.User_ID).
-    """
+    
+    # Insert fake users into [User] table.
+    # Directors will be used as course owners (FK in Course.User_ID).
+    
     conn = sqlite3.connect(DB_PATH)
     cur = conn.cursor()
 
@@ -99,7 +80,7 @@ def insert_users(n_directors=7, n_admins=2):
     print(f"{n_directors} directors and {n_admins} admins inserted.")
 
 
-# ---------- COURSES ----------
+# COURSES
 
 def insert_courses():
     
@@ -158,7 +139,7 @@ def insert_courses():
     print(f"{len(courses)} courses inserted (1 director user per course).")
 
 
-# ---------- STUDENT–COURSE LINKS ----------
+# STUDENT–COURSE LINKS
 
 def insert_student_courses(max_courses_per_student=1):
     
@@ -195,7 +176,7 @@ def insert_student_courses(max_courses_per_student=1):
     print(f"{len(links)} student–course links inserted.")
 
 
-# ---------- SURVEYS ----------
+# SURVEYS
 
 def insert_surveys(n_weeks=12, start_date=date(2025, 1, 6)):
     
@@ -244,7 +225,7 @@ def insert_surveys(n_weeks=12, start_date=date(2025, 1, 6)):
     print(f"{len(surveys)} survey records inserted.")
 
 
-# ---------- ATTENDANCE ----------
+# ATTENDANCE
 
 def insert_attendance():
     
@@ -288,7 +269,7 @@ def insert_attendance():
     print(f"{len(attendance_rows)} attendance records inserted.")
 
 
-# ---------- ASSIGNMENTS ----------
+# ASSIGNMENTS
 
 def insert_assignments(assignments_per_course=3, start_date=date(2025, 1, 6)):
     
@@ -330,7 +311,7 @@ def insert_assignments(assignments_per_course=3, start_date=date(2025, 1, 6)):
     print(f"{len(assignment_rows)} assignments inserted.")
 
 
-# ---------- ASSIGNMENT SUBMISSIONS ----------
+# ASSIGNMENT SUBMISSIONS 
 
 def insert_assignment_submissions(submit_prob=0.9):
     
@@ -393,11 +374,10 @@ def insert_assignment_submissions(submit_prob=0.9):
     print(f"{len(submissions)} assignment submissions inserted.")
 
 
-# ---------- MAIN ----------
+# MAIN
 
 if __name__ == "__main__":
-    # Run everything in a sensible order
-    insert_roles()
+    # Generate the data
     insert_students(50)
     insert_users(n_directors=7, n_admins=2)
     insert_courses()
