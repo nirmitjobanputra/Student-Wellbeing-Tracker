@@ -3,7 +3,7 @@ from faker import Faker
 import random
 from datetime import date, datetime, timedelta
 
-DB_PATH = "PAI_Group.db"
+DB_PATH = "pai_group.db"
 
 fake = Faker()
 Faker.seed(42)   # makes synthetic data the same every time
@@ -46,8 +46,8 @@ def insert_users(n_directors=7, n_admins=2):
     conn = sqlite3.connect(DB_PATH)
     cur = conn.cursor()
 
-    director_role_id = _get_role_id(cur, "director")
-    admin_role_id = _get_role_id(cur, "admin")
+    director_role_id = _get_role_id(cur, "AI Course Director")
+    admin_role_id = _get_role_id(cur, "Admin")
 
     users = []
 
@@ -96,7 +96,7 @@ def insert_courses():
         SELECT u.User_ID
         FROM [User] u
         JOIN Role r ON u.Role_ID = r.Role_ID
-        WHERE r.Name = 'director'
+        WHERE r.Name = 'AI Course Director'
         ORDER BY u.User_ID;
         """
     )

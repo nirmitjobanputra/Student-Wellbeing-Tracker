@@ -1,17 +1,24 @@
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 import os
+import sqlite3
 from models import Base, Role
 
 DB_NAME = 'pai_group.db'
 DB_URL = f'sqlite:///{DB_NAME}'
 
+SCHEMA_PATH = os.path.join(os.path.dirname(__file__), "schema.sql")
+
 def init_db():
     if os.path.exists(DB_NAME):
         os.remove(DB_NAME)
     
+    conn = sqlite3.connect(DB_NAME)
+    with open(SCHEMA_PATH, "r", encoding="utf-8") as f:
+        conn.executescript(f.read())
+    conn.close()
+
     engine = create_engine(DB_URL)
-    Base.metadata.create_all(engine)
     print(f"Database {DB_NAME} initialised successfully")
     return engine
 
