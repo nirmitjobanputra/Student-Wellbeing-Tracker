@@ -1,9 +1,8 @@
 from sqlalchemy import Column, Integer, String, DateTime, ForeignKey, Float
 from sqlalchemy.orm import declarative_base, relationship
 from sqlalchemy.sql import func
+from db.base import Base
 import uuid
-
-Base = declarative_base()
 
 def generate_uuid():
     return str(uuid.uuid4())
