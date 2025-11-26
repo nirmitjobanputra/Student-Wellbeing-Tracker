@@ -23,5 +23,8 @@
         "**/venv": true,
         "**/.idea": true,
         "**/.history": true
-    }
+    },
+    "python.analysis.extraPaths": [
+        "./app"
+    ]
 }
