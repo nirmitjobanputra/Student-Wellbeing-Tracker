@@ -14,6 +14,7 @@ TABLES = [
     "AssignmentSubmission",
 ]
 
+
 def preview_table(table_name, n=5):
     conn = sqlite3.connect(DB_PATH)
     cur = conn.cursor()
