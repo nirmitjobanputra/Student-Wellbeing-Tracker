@@ -1,10 +1,11 @@
+from app.repositories.base_repo import BaseRepository
 from sqlalchemy.orm import Session
 from sqlalchemy import select
 from models.models import Survey
 
-class SurveyRepo:
+class SurveyRepo(BaseRepository):
     def __init__(self, session: Session):
-        self.session = session
+        super().__init__(session)
 
 
     

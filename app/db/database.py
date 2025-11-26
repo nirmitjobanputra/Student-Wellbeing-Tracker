@@ -3,7 +3,6 @@ from sqlalchemy.orm import sessionmaker, scoped_session
 from contextlib import contextmanager
 
 class Database:
-
     db_url = "sqlite:///./pai_group.db"  # Example database URL
 
     def __init__(self, db_url):
