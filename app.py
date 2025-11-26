@@ -1,19 +1,137 @@
 import streamlit as st
-import pandas as pd
-import plotly.express as px
+import streamlit_authenticator as stauth
+import yaml
+from yaml.loader import SafeLoader
+import sys
+import os
 
-st.title("Student Wellbeing Prototype")
-st.write("Welcome to the Student Wellbeing System.")
+# Ensure project root is on sys.path for imports
+PROJECT_ROOT = os.path.dirname(os.path.abspath(__file__))
+if PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, PROJECT_ROOT)
 
-st.sidebar.header("Navigation")
-st.sidebar.write("Use the sidebar to navigate.")
+from app.auth.auth_service import AuthService
 
-# Example data to verify pandas and plotly
-data = pd.DataFrame({
-    'Day': ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
-    'Attendance': [90, 85, 88, 92, 80]
-})
+# =============================================================================
+# Page Configuration
+# =============================================================================
+st.set_page_config(
+    page_title="Student Wellbeing System",
+    page_icon=None,
+    layout="wide"
+)
 
-st.subheader("Attendance Overview (Demo)")
-fig = px.bar(data, x='Day', y='Attendance', title="Weekly Attendance")
-st.plotly_chart(fig)
+# =============================================================================
+# Load Authentication Configuration
+# =============================================================================
+@st.cache_resource
+def get_auth_service():
+    """Get cached AuthService instance."""
+    return AuthService()
+
+@st.cache_data
+def load_cookie_config():
+    """Load cookie settings from config.yaml."""
+    config_path = os.path.join(PROJECT_ROOT, 'config.yaml')
+    with open(config_path) as file:
+        config = yaml.load(file, Loader=SafeLoader)
+    return config
+
+# Initialize auth service and load configs
+auth_service = get_auth_service()
+cookie_config = load_cookie_config()
+
+# Build credentials from database
+credentials = auth_service.build_credentials_config()
+
+# =============================================================================
+# Create Authenticator
+# =============================================================================
+authenticator = stauth.Authenticate(
+    credentials,
+    cookie_config['cookie']['name'],
+    cookie_config['cookie']['key'],
+    cookie_config['cookie']['expiry_days'],
+    auto_hash=False  # Passwords are already hashed with bcrypt in the database
+)
+
+# =============================================================================
+# Login UI
+# =============================================================================
+st.title("Student Wellbeing System")
+
+# Render login widget
+try:
+    authenticator.login(fields={'Form name': 'Login', 'Username': 'Email', 'Password': 'Password', 'Login': 'Login'})
+except Exception as e:
+    st.error(f"Authentication error: {e}")
+
+# =============================================================================
+# Handle Authentication Status
+# =============================================================================
+if st.session_state.get('authentication_status'):
+    # User is authenticated
+    username = st.session_state.get('username')  # This is the email
+    name = st.session_state.get('name')
+    roles = st.session_state.get('roles', [])
+    
+    # Get the user's role (first role in the list)
+    user_role = roles[0] if roles else auth_service.get_user_role(username)
+    
+    # Store role in session state for dashboard routing
+    st.session_state['user_role'] = user_role
+    
+    # Sidebar with user info and logout
+    with st.sidebar:
+        st.write(f"**Logged in as:** {name}")
+        st.write(f"**Email:** {username}")
+        st.write(f"**Role:** {user_role}")
+        st.divider()
+        authenticator.logout('Logout', 'sidebar')
+    
+    # Main content area
+    st.success(f"Welcome, {name}!")
+    
+    # Display role-based information
+    st.info(f"""
+    **Your Role:** {user_role}
+    
+    This role information is stored in `st.session_state['user_role']` and can be used 
+    to route you to your personalised dashboard.
+    """)
+    
+    # Placeholder content based on role (for dashboard developers to replace)
+    st.divider()
+    st.subheader("Dashboard Area")
+    
+    if user_role == 'Admin':
+        st.write("**Admin Dashboard** - You have full system access.")
+    elif user_role == 'AI Course Director':
+        st.write("**AI Course Director Dashboard** - Manage AI course students and analytics.")
+    elif user_role == 'Engineering Course Director':
+        st.write("**Engineering Course Director Dashboard** - Manage Engineering course students and analytics.")
+    elif user_role == 'Wellbeing Officer':
+        st.write("**Wellbeing Officer Dashboard** - Monitor student wellbeing across all courses.")
+    else:
+        st.write(f"**{user_role} Dashboard**")
+    
+    st.write("*Dashboard content will be implemented here based on your role.*")
+
+elif st.session_state.get('authentication_status') is False:
+    # Failed login attempt
+    st.error('Email or password is incorrect')
+
+elif st.session_state.get('authentication_status') is None:
+    # No login attempt yet
+    st.warning('Please enter your email and password to login')
+    
+    # Show available test credentials (remove in production!)
+    with st.expander("Test Credentials (Development Only)"):
+        st.markdown("""
+        | Email | Password | Role |
+        |-------|----------|------|
+        | `admin@warwick.ac.uk` | `admin123` | Admin |
+        | `ai.director@warwick.ac.uk` | `director123` | AI Course Director |
+        | `eng.director@warwick.ac.uk` | `director123` | Engineering Course Director |
+        | `wellbeing@warwick.ac.uk` | `wellbeing123` | Wellbeing Officer |
+        """)
