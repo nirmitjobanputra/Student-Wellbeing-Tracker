@@ -11,6 +11,7 @@ random.seed(42)
 
 # STUDENTS
 
+
 def insert_students(n=50):
     # Insert fake students into Student table.
     conn = sqlite3.connect(DB_PATH)
@@ -34,15 +35,16 @@ def _get_role_id(cur, role_name: str) -> int:
     cur.execute("SELECT Role_ID FROM Role WHERE Name = ?;", (role_name,))
     row = cur.fetchone()
     if row is None:
-        raise ValueError(f"Role '{role_name}' not found. Did you run insert_roles() first?")
+        raise ValueError(
+            f"Role '{role_name}' not found. Did you run insert_roles() first?")
     return row[0]
 
 
 def insert_users(n_directors=7, n_admins=2):
-    
+
     # Insert fake users into [User] table.
     # Directors will be used as course owners (FK in Course.User_ID).
-    
+
     conn = sqlite3.connect(DB_PATH)
     cur = conn.cursor()
 
@@ -83,10 +85,10 @@ def insert_users(n_directors=7, n_admins=2):
 # COURSES
 
 def insert_courses():
-    
+
     # Insert courses into Course table.
     # Each course is assigned to a director user.
-    
+
     conn = sqlite3.connect(DB_PATH)
     cur = conn.cursor()
 
@@ -142,9 +144,9 @@ def insert_courses():
 # STUDENT–COURSE LINKS
 
 def insert_student_courses(max_courses_per_student=1):
-    
+
     # Link each student to 1–max_courses_per_student random courses in StudentCourse.
-    
+
     conn = sqlite3.connect(DB_PATH)
     cur = conn.cursor()
 
@@ -156,7 +158,8 @@ def insert_student_courses(max_courses_per_student=1):
 
     if not student_ids or not course_ids:
         conn.close()
-        raise ValueError("Need students and courses before creating StudentCourse links.")
+        raise ValueError(
+            "Need students and courses before creating StudentCourse links.")
 
     links = []
     for sid in student_ids:
@@ -179,10 +182,10 @@ def insert_student_courses(max_courses_per_student=1):
 # SURVEYS
 
 def insert_surveys(n_weeks=12, start_date=date(2025, 1, 6)):
-    
+
     # One survey per student per week.
     # Uses Survey(Student_ID, Date, StressLevel, AvgSleepHours).
-    
+
     conn = sqlite3.connect(DB_PATH)
     cur = conn.cursor()
 
@@ -228,10 +231,10 @@ def insert_surveys(n_weeks=12, start_date=date(2025, 1, 6)):
 # ATTENDANCE
 
 def insert_attendance():
-    
+
     # Attendance per student–course per week, based on Course.Weeks and SessionsPerWeek.
     # Fills Attendance(Course_ID, Student_ID, Week, SessionsAttended).
-    
+
     conn = sqlite3.connect(DB_PATH)
     cur = conn.cursor()
 
@@ -246,14 +249,16 @@ def insert_attendance():
 
     if not rows:
         conn.close()
-        raise ValueError("Need StudentCourse and Course data before creating Attendance.")
+        raise ValueError(
+            "Need StudentCourse and Course data before creating Attendance.")
 
     attendance_rows = []
     for student_id, course_id, n_weeks, sessions_per_week in rows:
         for week in range(1, n_weeks + 1):
             max_sessions = sessions_per_week
             # Most sessions attended, with some absences
-            attended = max(0, min(max_sessions, int(random.gauss(max_sessions - 0.5, 1))))
+            attended = max(0, min(max_sessions, int(
+                random.gauss(max_sessions - 0.5, 1))))
             attendance_rows.append((course_id, student_id, week, attended))
 
     cur.executemany(
@@ -272,10 +277,10 @@ def insert_attendance():
 # ASSIGNMENTS
 
 def insert_assignments(assignments_per_course=3, start_date=date(2025, 1, 6)):
-    
+
     # Create a few assignments per course with deadlines spread over the term.
     # Uses Assignment(Course_ID, Name, Deadline).
-    
+
     conn = sqlite3.connect(DB_PATH)
     cur = conn.cursor()
 
@@ -291,7 +296,8 @@ def insert_assignments(assignments_per_course=3, start_date=date(2025, 1, 6)):
         for i in range(1, assignments_per_course + 1):
             name = f"Assignment {i}"
             # Spread deadlines roughly evenly across course weeks
-            week_for_deadline = int((n_weeks / (assignments_per_course + 1)) * i)
+            week_for_deadline = int(
+                (n_weeks / (assignments_per_course + 1)) * i)
             week_for_deadline = max(1, min(n_weeks, week_for_deadline))
             deadline = start_date + timedelta(weeks=week_for_deadline - 1)
             assignment_rows.append(
@@ -311,13 +317,13 @@ def insert_assignments(assignments_per_course=3, start_date=date(2025, 1, 6)):
     print(f"{len(assignment_rows)} assignments inserted.")
 
 
-# ASSIGNMENT SUBMISSIONS 
+# ASSIGNMENT SUBMISSIONS
 
 def insert_assignment_submissions(submit_prob=0.9):
-    
+
     # Create assignment submissions with grades for students who are enrolled in the course.
     # Uses AssignmentSubmission(Assignment_ID, Student_ID, SubmittedTime, GradePercentage).
-    
+
     conn = sqlite3.connect(DB_PATH)
     cur = conn.cursor()
 
@@ -331,7 +337,8 @@ def insert_assignment_submissions(submit_prob=0.9):
 
     if not enrolments or not assignments:
         conn.close()
-        raise ValueError("Need StudentCourse and Assignment data before creating submissions.")
+        raise ValueError(
+            "Need StudentCourse and Assignment data before creating submissions.")
 
     assignment_by_course = {}
     for assignment_id, course_id, deadline in assignments:
@@ -345,7 +352,8 @@ def insert_assignment_submissions(submit_prob=0.9):
         for assignment_id, deadline in course_assignments:
             if random.random() <= submit_prob:
                 deadline_dt = datetime.fromisoformat(deadline)
-                days_offset = random.randint(-2, 2)   # submit ±2 days around deadline
+                # submit ±2 days around deadline
+                days_offset = random.randint(-2, 2)
                 submitted_dt = deadline_dt + timedelta(days=days_offset)
 
                 grade = round(random.gauss(75, 10), 1)  # mean 75%, sd 10
@@ -379,7 +387,7 @@ def insert_assignment_submissions(submit_prob=0.9):
 if __name__ == "__main__":
     # Generate the data
     insert_students(50)
-    # insert_users(n_directors=7, n_admins=2)
+    insert_users(n_directors=7, n_admins=2)
     insert_courses()
     insert_student_courses(max_courses_per_student=1)
     insert_surveys(n_weeks=12, start_date=date(2025, 1, 6))
