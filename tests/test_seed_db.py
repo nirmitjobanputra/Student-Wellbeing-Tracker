@@ -11,7 +11,7 @@ sys.path.append(root_dir)
 # Add app directory to path to import models (avoiding app.py conflict)
 sys.path.append(os.path.join(root_dir, 'app'))
 
-from models.models import Base, Role, User
+from app.models.models import Base, Role, User
 from seed_db import seed_data, TEST_CREDENTIALS
 
 @pytest.fixture
