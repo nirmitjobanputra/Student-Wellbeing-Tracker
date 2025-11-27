@@ -1,4 +1,4 @@
-from base_repo import BaseRepository
+from app.repositories.base_repo import BaseRepository
 from sqlalchemy.orm import Session
 from sqlalchemy import select
 from models.models import AssignmentSubmission

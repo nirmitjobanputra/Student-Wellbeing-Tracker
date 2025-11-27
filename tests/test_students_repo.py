@@ -1,5 +1,5 @@
 import pytest
-from sqlalchemy import create_engine, select
+from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 import sys
 import os
@@ -11,11 +11,9 @@ sys.path.append(root_dir)
 # Add app directory to path to import models (avoiding app.py conflict)
 sys.path.append(os.path.join(root_dir, 'app'))
 
-from app.models.models import Base, Role, Student, User, StudentCourse, Course
-from seed_db import seed_data, TEST_CREDENTIALS
-from app.repositories.students_repo import StudentsRepo
-from app.repositories.course_repo import CourseRepo
-from app.repositories.studentcourse_repo import StudentCourseRepo
+from models.models import Base, Student, User, StudentCourse, Course
+from repositories.students_repo import StudentsRepo
+
 
 @pytest.fixture
 def test_db_session():
@@ -31,10 +29,10 @@ def test_db_session():
 # ============================================================================
 def test_get_student_full_name_and_coursename_by_id(test_db_session):
     # Arrange: prepare test data
-    student = Student(ID=1, First_Name="Alice", Last_Name="Smith")
-    student_course = StudentCourse(ID=1, Student_ID=1, Course_ID=1)
-    course = Course(ID=1, Course_Name="Mathematics")
-    test_db_session.add(student, student_course, course)
+    student = Student(Student_ID=1, First_Name="Alice", Last_Name="Smith")
+    student_course = StudentCourse(StudentCourse_ID=1, Student_ID=1, Course_ID=1)
+    course = Course(Course_ID=1, User_ID=1, Name="Mathematics", Weeks=12, SessionsPerWeek=3)
+    test_db_session.add_all([student, student_course, course])
     test_db_session.commit()
     repo = StudentsRepo(test_db_session)
 
