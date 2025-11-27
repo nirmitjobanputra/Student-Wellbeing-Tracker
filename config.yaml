@@ -8,7 +8,7 @@
 
 cookie:
   name: pai_auth_cookie           # Name of the cookie stored in browser
-  key: pai_wellbeing_secret_2025  # Secret key for signing the cookie (change in production!)
+  key: pai_wellbeing_secret_2025  # Secret key for signing the cookie 
   expiry_days: 30                 # Number of days before cookie expires
 
 # =============================================================================
