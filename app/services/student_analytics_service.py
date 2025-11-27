@@ -1,5 +1,5 @@
 """
-Business logic for student analytics calculations.
+Business logic for student analytics calcs
 """
 
 from typing import List, Optional, Dict
@@ -87,3 +87,15 @@ class StudentAnalyticsService:
         last_name_valid = last_name.strip() != ""
         
         return first_name_valid and last_name_valid
+    
+    # Sleep and Stress calculations
+    
+    @staticmethod
+    def calculate_average_sleep(sleep_hours: List[float]) -> Optional[float]:
+        """Calculate average sleep hours from list. Returns None if empty."""
+        pass
+    
+    @staticmethod
+    def calculate_average_stress(stress_levels: List[float]) -> Optional[float]:
+        """Calculate average stress level from list. Returns None if empty."""
+        pass

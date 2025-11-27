@@ -1,6 +1,6 @@
 """
-Test suite for Student Analytics Service - Business Logic Tests
-Following TDD: These tests are written FIRST and should FAIL initially.
+Testing for Student Analytics Service - Business Logic Tests!!!!!!
+Following TDD rules outlined by David: These tests are written FIRST and should FAIL initially.
 
 Tests cover:
 - Attendance percentage calculation
@@ -473,3 +473,79 @@ class TestStudentValidation:
         
         # Then: Should return False
         assert result is False
+
+
+# Sleep and Stress Calculation Tests
+
+class TestSleepCalculation:
+    """Test average sleep calculation business logic."""
+    
+    def test_calculate_average_sleep_with_multiple_entries(self):
+        """Test average sleep calculation with multiple survey entries."""
+        # Given: List of sleep hours from surveys
+        sleep_hours = [7.5, 6.0, 8.0, 7.0]
+        
+        # When: Calculating average sleep
+        result = StudentAnalyticsService.calculate_average_sleep(sleep_hours)
+        
+        # Then: Should return average (7.125)
+        assert result == pytest.approx(7.125, rel=0.01)
+    
+    def test_calculate_average_sleep_no_entries(self):
+        """Test average sleep with no survey entries."""
+        # Given: Empty list of sleep hours
+        sleep_hours = []
+        
+        # When: Calculating average sleep
+        result = StudentAnalyticsService.calculate_average_sleep(sleep_hours)
+        
+        # Then: Should return None
+        assert result is None
+    
+    def test_calculate_average_sleep_single_entry(self):
+        """Test average sleep with single entry."""
+        # Given: Single sleep hour entry
+        sleep_hours = [8.5]
+        
+        # When: Calculating average sleep
+        result = StudentAnalyticsService.calculate_average_sleep(sleep_hours)
+        
+        # Then: Should return that value
+        assert result == 8.5
+
+
+class TestStressCalculation:
+    """Test average stress calculation business logic."""
+    
+    def test_calculate_average_stress_with_multiple_entries(self):
+        """Test average stress calculation with multiple survey entries."""
+        # Given: List of stress levels (1-5 scale)
+        stress_levels = [3, 4, 2, 5, 3]
+        
+        # When: Calculating average stress
+        result = StudentAnalyticsService.calculate_average_stress(stress_levels)
+        
+        # Then: Should return average (3.4)
+        assert result == pytest.approx(3.4, rel=0.01)
+    
+    def test_calculate_average_stress_no_entries(self):
+        """Test average stress with no survey entries."""
+        # Given: Empty list of stress levels
+        stress_levels = []
+        
+        # When: Calculating average stress
+        result = StudentAnalyticsService.calculate_average_stress(stress_levels)
+        
+        # Then: Should return None
+        assert result is None
+    
+    def test_calculate_average_stress_single_entry(self):
+        """Test average stress with single entry."""
+        # Given: Single stress level
+        stress_levels = [4]
+        
+        # When: Calculating average stress
+        result = StudentAnalyticsService.calculate_average_stress(stress_levels)
+        
+        # Then: Should return that value
+        assert result == 4.0
