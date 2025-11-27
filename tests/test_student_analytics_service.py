@@ -549,3 +549,93 @@ class TestStressCalculation:
         
         # Then: Should return that value
         assert result == 4.0
+
+
+# Weekly Attendance Tests (for time-series)
+
+
+class TestWeeklyAttendancePercentage:
+    """Test weekly attendance percentage calculation for time-series data."""
+    
+    def test_calculate_weekly_attendance_normal_case(self):
+        """Test weekly attendance with sessions attended and scheduled."""
+        # Given: Student attended 8 out of 10 sessions in a week
+        sessions_attended = 8
+        sessions_scheduled = 10
+        
+        # When: Calculating weekly attendance percentage
+        result = StudentAnalyticsService.calculate_weekly_attendance_percentage(
+            sessions_attended, sessions_scheduled
+        )
+        
+        # Then: Should return 80.0%
+        assert result == 80.0
+    
+    def test_calculate_weekly_attendance_no_sessions_scheduled(self):
+        """Test weekly attendance when no sessions scheduled (e.g., reading week)."""
+        # Given: No sessions scheduled this week
+        sessions_attended = 0
+        sessions_scheduled = 0
+        
+        # When: Calculating weekly attendance percentage
+        result = StudentAnalyticsService.calculate_weekly_attendance_percentage(
+            sessions_attended, sessions_scheduled
+        )
+        
+        # Then: Should return None (to indicate no data point)
+        assert result is None
+    
+    def test_calculate_weekly_attendance_perfect_attendance(self):
+        """Test weekly attendance with perfect attendance."""
+        # Given: Student attended all scheduled sessions
+        sessions_attended = 12
+        sessions_scheduled = 12
+        
+        # When: Calculating weekly attendance percentage
+        result = StudentAnalyticsService.calculate_weekly_attendance_percentage(
+            sessions_attended, sessions_scheduled
+        )
+        
+        # Then: Should return 100.0%
+        assert result == 100.0
+
+
+# Cumulative Grade Tests (for time-series)
+
+
+class TestCumulativeGradeCalculation:
+    """Test cumulative grade average calculation up to a specific week."""
+    
+    def test_calculate_cumulative_grade_with_submissions(self):
+        """Test cumulative grade average with multiple submissions."""
+        # Given: List of grade percentages from submissions up to current week
+        grades = [85.0, 92.0, 78.5, 88.0]
+        
+        # When: Calculating cumulative average grade
+        result = StudentAnalyticsService.calculate_cumulative_average_grade(grades)
+        
+        # Then: Should return average (85.875)
+        assert result == pytest.approx(85.875, rel=0.01)
+    
+    def test_calculate_cumulative_grade_no_submissions(self):
+        """Test cumulative grade when no submissions yet."""
+        # Given: Empty list of grades (no submissions yet)
+        grades = []
+        
+        # When: Calculating cumulative average grade
+        result = StudentAnalyticsService.calculate_cumulative_average_grade(grades)
+        
+        # Then: Should return None
+        assert result is None
+    
+    def test_calculate_cumulative_grade_single_submission(self):
+        """Test cumulative grade with single submission."""
+        # Given: Single grade
+        grades = [95.0]
+        
+        # When: Calculating cumulative average grade
+        result = StudentAnalyticsService.calculate_cumulative_average_grade(grades)
+        
+        # Then: Should return that grade
+        assert result == 95.0
+        assert result == 4.0
