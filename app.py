@@ -4,6 +4,8 @@ import yaml
 from yaml.loader import SafeLoader
 import sys
 import os
+import pandas as pd
+import plotly.express as px
 
 # Ensure project root is on sys.path for imports
 PROJECT_ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -11,7 +13,8 @@ if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
 from app.auth.auth_service import AuthService
-
+from app.db.database import Database
+from app.views import students, courses, student
 
 # Page Configuration
 st.set_page_config(
@@ -19,6 +22,14 @@ st.set_page_config(
     page_icon=None,
     layout="wide"
 )
+
+# Initialize database
+@st.cache_resource
+def get_database():
+    """Get cached Database instance."""
+    return Database(Database.db_url)
+
+db = get_database()
 
 # Load Authentication Configuration
 @st.cache_resource
@@ -34,12 +45,17 @@ def load_cookie_config():
         config = yaml.load(file, Loader=SafeLoader)
     return config
 
+@st.cache_data(ttl=300)  # Cache for 5 minutes
+def get_credentials(_auth_service):
+    """Get cached credentials from database."""
+    return _auth_service.build_credentials_config()
+
 # Initialize auth service and load configs
 auth_service = get_auth_service()
 cookie_config = load_cookie_config()
 
-# Build credentials from database
-credentials = auth_service.build_credentials_config()
+# Build credentials from database (cached)
+credentials = get_credentials(auth_service)
 
 # Create Authenticator
 authenticator = stauth.Authenticate(
@@ -72,6 +88,10 @@ if st.session_state.get('authentication_status'):
     # Store role in session state for dashboard routing
     st.session_state['user_role'] = user_role
     
+    # Initialize session state for page navigation
+    if "page" not in st.session_state:
+        st.session_state.page = "Home"
+    
     # Sidebar with user info and logout
     with st.sidebar:
         st.write(f"**Logged in as:** {name}")
@@ -79,34 +99,57 @@ if st.session_state.get('authentication_status'):
         st.write(f"**Role:** {user_role}")
         st.divider()
         authenticator.logout('Logout', 'sidebar')
+        
+        # Navigation
+        st.header("Navigation")
+        page_options = ["Home", "Students", "Courses"]
+        
+        # Handle Student detail page back button
+        if st.session_state.page == "Student":
+            if st.button("← Back to Students"):
+                st.session_state.page = "Students"
+                st.rerun()
+        
+        # Navigation radio - always visible
+        selected_page = st.radio(
+            "Go to", 
+            page_options, 
+            index=page_options.index(st.session_state.page) if st.session_state.page in page_options else 0,
+            key="page_navigation"
+        )
+        
+        # Update page state when selection changes
+        if selected_page != st.session_state.page and st.session_state.page != "Student":
+            st.session_state.page = selected_page
+            st.rerun()
     
-    # Main content area
-    st.success(f"Welcome, {name}!")
+    # Main content area - Display dashboard based on selected page
+    page = st.session_state.page
     
-    # Display role-based information
-    st.info(f"""
-    **Your Role:** {user_role}
-    
-    This role information is stored in `st.session_state['user_role']` and can be used 
-    to route you to your personalised dashboard.
-    """)
-    
-    # Placeholder content based on role (Nirmit to replace)
-    st.divider()
-    st.subheader("Dashboard Area")
-    
-    if user_role == 'Admin':
-        st.write("**Admin Dashboard** - You have full system access.")
-    elif user_role == 'AI Course Director':
-        st.write("**AI Course Director Dashboard** - Manage AI course students and analytics.")
-    elif user_role == 'Engineering Course Director':
-        st.write("**Engineering Course Director Dashboard** - Manage Engineering course students and analytics.")
-    elif user_role == 'Wellbeing Officer':
-        st.write("**Wellbeing Officer Dashboard** - Monitor student wellbeing across all courses.")
-    else:
-        st.write(f"**{user_role} Dashboard**")
-    
-    st.write("*Dashboard content will be implemented here based on your role.*")
+    if page == "Home":
+        st.success(f"Welcome, {name}!")
+        
+        # Display role-based information
+        st.info(f"**Your Role:** {user_role}")
+        
+        # Example data to verify pandas and plotly
+        data = pd.DataFrame({
+            'Day': ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
+            'Attendance': [90, 85, 88, 92, 80]
+        })
+
+        st.subheader("Attendance Overview (Demo)")
+        fig = px.bar(data, x='Day', y='Attendance', title="Weekly Attendance")
+        st.plotly_chart(fig)
+
+    elif page == "Students":
+        students.render(db)
+
+    elif page == "Courses":
+        courses.render(db)
+
+    elif page == "Student":
+        student.render(db, st.session_state.student_id)
 
 elif st.session_state.get('authentication_status') is False:
     # Failed login attempt
