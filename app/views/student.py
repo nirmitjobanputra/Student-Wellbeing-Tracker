@@ -103,6 +103,9 @@ def render(db: Database, student_id: int):
             # Get the earliest survey date to calculate week numbers
             earliest_date = min(s.Date for s in surveys)
             
+            # Track cumulative grade for carrying forward
+            last_grade = None
+            
             for survey in surveys:
                 week_date = survey.Date
                 # Calculate week number based on days since earliest survey (1-indexed)
@@ -132,30 +135,33 @@ def render(db: Database, student_id: int):
                     if course and week_num <= course.Weeks:
                         sessions_scheduled_this_week += course.SessionsPerWeek
                 
-                # Calculate weekly attendance percentage
-                attendance_pct = StudentAnalyticsService.calculate_attendance_percentage(
+                # Calculate weekly attendance percentage using service
+                attendance_pct = StudentAnalyticsService.calculate_weekly_attendance_percentage(
                     sessions_attended_this_week, sessions_scheduled_this_week
                 )
                 
-                # Get grades up to this point
-                all_assignments = session.query(Assignment).all()
-                assignment_ids = [a.Assignment_ID for a in all_assignments]
+                # Get grades submitted UP TO this week (cumulative average)
+                # Calculate end of current week
+                week_end = earliest_date + pd.Timedelta(days=(week_num * 7))
                 
-                if assignment_ids:
-                    submissions = session.query(AssignmentSubmission).filter(
-                        AssignmentSubmission.Student_ID == student_id,
-                        AssignmentSubmission.Assignment_ID.in_(assignment_ids)
-                    ).all()
-                    
-                    grades = [s.GradePercentage for s in submissions]
-                    avg_grade = StudentAnalyticsService.calculate_average_grade(grades)
+                submissions_up_to_week = session.query(AssignmentSubmission).filter(
+                    AssignmentSubmission.Student_ID == student_id,
+                    AssignmentSubmission.SubmittedTime <= week_end
+                ).all()
+                
+                grades = [s.GradePercentage for s in submissions_up_to_week]
+                avg_grade = StudentAnalyticsService.calculate_cumulative_average_grade(grades)
+                
+                # Carry forward last grade if no new submissions
+                if avg_grade is not None:
+                    last_grade = avg_grade
                 else:
-                    avg_grade = None
+                    avg_grade = last_grade
                 
                 time_series_data.append({
                     'Date': week_date,
                     'Attendance %': attendance_pct,
-                    'Average Grade': avg_grade if avg_grade else 0,
+                    'Average Grade': avg_grade,
                     'Stress Level': survey.StressLevel if survey.StressLevel else 0,
                     'Sleep Hours': survey.AvgSleepHours if survey.AvgSleepHours else 0
                 })
@@ -167,19 +173,37 @@ def render(db: Database, student_id: int):
             col1, col2 = st.columns(2)
             
             with col1:
+                # Split data into weeks with scheduled sessions vs weeks without
+                df_with_sessions = ts_df[ts_df['Attendance %'].notna()].copy()
+                df_no_sessions = ts_df[ts_df['Attendance %'].isna()].copy()
+                
                 fig1 = px.line(
-                    ts_df,
+                    df_with_sessions,
                     x='Date',
                     y='Attendance %',
                     title='Attendance % Over Time',
                     markers=True
                 )
+                
+                # Add green markers for weeks with no scheduled sessions
+                if not df_no_sessions.empty:
+                    fig1.add_scatter(
+                        x=df_no_sessions['Date'],
+                        y=[100] * len(df_no_sessions),  # Place at top
+                        mode='markers',
+                        marker=dict(color='green', size=8, symbol='circle'),
+                        name='No sessions scheduled',
+                        showlegend=True
+                    )
+                
                 st.plotly_chart(fig1, use_container_width=True)
             
             with col2:
-                # Chart 2: Grades over time
+                # Chart 2: Grades over time (only show weeks with grades)
+                df_with_grades = ts_df[ts_df['Average Grade'].notna()].copy()
+                
                 fig2 = px.line(
-                    ts_df,
+                    df_with_grades,
                     x='Date',
                     y='Average Grade',
                     title='Average Grade Over Time',

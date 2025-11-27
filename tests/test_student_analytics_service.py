@@ -638,4 +638,3 @@ class TestCumulativeGradeCalculation:
         
         # Then: Should return that grade
         assert result == 95.0
-        assert result == 4.0

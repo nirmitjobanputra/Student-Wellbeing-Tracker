@@ -105,3 +105,30 @@ class StudentAnalyticsService:
             return None
         
         return sum(stress_levels) / len(stress_levels)
+    
+    # Time-series calculations for weekly trends
+    
+    @staticmethod
+    def calculate_weekly_attendance_percentage(
+        sessions_attended: int,
+        sessions_scheduled: int
+    ) -> Optional[float]:
+        """
+        Calculate attendance % for a specific week.
+        Returns None if no sessions were scheduled that week (e.g., reading week).
+        """
+        if sessions_scheduled == 0:
+            return None
+        
+        return (sessions_attended / sessions_scheduled) * 100
+    
+    @staticmethod
+    def calculate_cumulative_average_grade(grades: List[float]) -> Optional[float]:
+        """
+        Calculate cumulative average grade from submissions up to a given point.
+        Returns None if no submissions yet.
+        """
+        if not grades:
+            return None
+        
+        return sum(grades) / len(grades)
