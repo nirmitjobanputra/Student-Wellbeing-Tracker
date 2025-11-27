@@ -100,9 +100,14 @@ def render(db: Database, student_id: int):
             # Prepare time-series data
             time_series_data = []
             
+            # Get the earliest survey date to calculate week numbers
+            earliest_date = min(s.Date for s in surveys)
+            
             for survey in surveys:
                 week_date = survey.Date
-                week_num = survey.WeekNum
+                # Calculate week number based on days since earliest survey (1-indexed)
+                days_diff = (week_date - earliest_date).days
+                week_num = (days_diff // 7) + 1
                 
                 # Get attendance for THIS SPECIFIC WEEK across all courses
                 weekly_attendance = session.query(Attendance).filter(
