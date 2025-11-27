@@ -1,0 +1,30 @@
+# =============================================================================
+# Streamlit Authenticator Configuration
+# =============================================================================
+# This file contains cookie settings for authentication.
+# User credentials are loaded dynamically from the database (pai_group.db)
+# via the AuthService class in app/auth/auth_service.py
+# =============================================================================
+
+cookie:
+  name: pai_auth_cookie           # Name of the cookie stored in browser
+  key: pai_wellbeing_secret_2025  # Secret key for signing the cookie 
+  expiry_days: 30                 # Number of days before cookie expires
+
+# =============================================================================
+# NOTE: Credentials are NOT stored in this file.
+# They are loaded dynamically from the database using AuthService.
+# 
+# After successful authentication, the following will be available
+# in Streamlit session state:
+#   - st.session_state['authentication_status']  -> True/False/None
+#   - st.session_state['username']               -> User's email
+#   - st.session_state['name']                   -> User's full name
+#   - st.session_state['roles']                  -> List containing user's role
+#
+# The role can be used to route users to personalised dashboards:
+#   - 'Admin'
+#   - 'AI Course Director'
+#   - 'Engineering Course Director'
+#   - 'Wellbeing Officer'
+# =============================================================================
