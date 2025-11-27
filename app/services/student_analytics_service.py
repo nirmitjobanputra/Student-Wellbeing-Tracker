@@ -93,9 +93,15 @@ class StudentAnalyticsService:
     @staticmethod
     def calculate_average_sleep(sleep_hours: List[float]) -> Optional[float]:
         """Calculate average sleep hours from list. Returns None if empty."""
-        pass
+        if not sleep_hours:
+            return None
+        
+        return sum(sleep_hours) / len(sleep_hours)
     
     @staticmethod
     def calculate_average_stress(stress_levels: List[float]) -> Optional[float]:
         """Calculate average stress level from list. Returns None if empty."""
-        pass
+        if not stress_levels:
+            return None
+        
+        return sum(stress_levels) / len(stress_levels)
