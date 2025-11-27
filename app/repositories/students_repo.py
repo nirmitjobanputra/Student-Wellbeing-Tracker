@@ -1,7 +1,7 @@
 from repositories.base_repo import BaseRepository
 from sqlalchemy.orm import Session
 from sqlalchemy import select
-from models.models import Course, Student, StudentCourse
+from app.models.models import Course, Student, StudentCourse
 
 class StudentsRepo(BaseRepository):
     def __init__(self, session: Session):
