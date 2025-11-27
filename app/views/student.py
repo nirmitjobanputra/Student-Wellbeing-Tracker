@@ -1,21 +1,23 @@
 """
-Student Detail View - Display comprehensive information about an individual student.
+Student Detail Views show omprehensive information about an individual student.
 
 This view provides a detailed profile for a selected student, including:
-- Basic student information (ID, UID, name, timestamps)
+- Basic student information
 - List of courses the student is enrolled in
 - Wellbeing survey responses displayed in a tabular format
 - Attendance records across all enrolled courses
+- More views will be added with each commit
 
 The view is accessed by selecting a student from the Courses view or other
-navigation points in the application. All student data is queried from the
-database and presented in an organized, readable format.
+navigation points in the application to be added. What can be viewed depends on user access
 """
 
 import streamlit as st
 import pandas as pd
+import plotly.express as px
 from app.db.database import Database
-from app.models.models import Student, StudentCourse, Survey, Attendance
+from app.models.models import Student, StudentCourse, Survey, Attendance, AssignmentSubmission, Assignment, Course
+from app.services.student_analytics_service import StudentAnalyticsService
 
 
 def render(db: Database, student_id: int):
@@ -81,10 +83,127 @@ def render(db: Database, student_id: int):
                 {
                     'Date': s.Date,
                     'Stress Level': s.StressLevel,
-                    'Avg Sleep Hours': s.AvgSleepHours
+                    'Hours Slept': s.AvgSleepHours
                 }
                 for s in surveys
             ])
             st.dataframe(surveys_data, width="stretch")
         else:
             st.info("No survey data available.")
+        
+        st.divider()
+        
+        # Time-series visualizations
+        st.subheader("📈 Student Trends Over Time")
+        
+        if surveys:
+            # Prepare time-series data
+            time_series_data = []
+            
+            for survey in surveys:
+                week_date = survey.Date
+                week_num = survey.WeekNum
+                
+                # Get attendance for THIS SPECIFIC WEEK across all courses
+                weekly_attendance = session.query(Attendance).filter(
+                    Attendance.Student_ID == student_id,
+                    Attendance.Week == week_num
+                ).all()
+                
+                # Calculate sessions attended this week
+                sessions_attended_this_week = sum(a.SessionsAttended for a in weekly_attendance)
+                
+                # Calculate sessions scheduled this week across enrolled courses
+                enrolled_courses = session.query(StudentCourse).filter(
+                    StudentCourse.Student_ID == student_id
+                ).all()
+                
+                sessions_scheduled_this_week = 0
+                for sc in enrolled_courses:
+                    course = session.query(Course).filter(
+                        Course.Course_ID == sc.Course_ID
+                    ).first()
+                    # Only count sessions if the course is active in this week
+                    if course and week_num <= course.Weeks:
+                        sessions_scheduled_this_week += course.SessionsPerWeek
+                
+                # Calculate weekly attendance percentage
+                attendance_pct = StudentAnalyticsService.calculate_attendance_percentage(
+                    sessions_attended_this_week, sessions_scheduled_this_week
+                )
+                
+                # Get grades up to this point
+                all_assignments = session.query(Assignment).all()
+                assignment_ids = [a.Assignment_ID for a in all_assignments]
+                
+                if assignment_ids:
+                    submissions = session.query(AssignmentSubmission).filter(
+                        AssignmentSubmission.Student_ID == student_id,
+                        AssignmentSubmission.Assignment_ID.in_(assignment_ids)
+                    ).all()
+                    
+                    grades = [s.GradePercentage for s in submissions]
+                    avg_grade = StudentAnalyticsService.calculate_average_grade(grades)
+                else:
+                    avg_grade = None
+                
+                time_series_data.append({
+                    'Date': week_date,
+                    'Attendance %': attendance_pct,
+                    'Average Grade': avg_grade if avg_grade else 0,
+                    'Stress Level': survey.StressLevel if survey.StressLevel else 0,
+                    'Sleep Hours': survey.AvgSleepHours if survey.AvgSleepHours else 0
+                })
+            
+            ts_df = pd.DataFrame(time_series_data)
+            ts_df = ts_df.sort_values('Date')
+            
+            # Chart 1: Attendance over time
+            col1, col2 = st.columns(2)
+            
+            with col1:
+                fig1 = px.line(
+                    ts_df,
+                    x='Date',
+                    y='Attendance %',
+                    title='Attendance % Over Time',
+                    markers=True
+                )
+                st.plotly_chart(fig1, use_container_width=True)
+            
+            with col2:
+                # Chart 2: Grades over time
+                fig2 = px.line(
+                    ts_df,
+                    x='Date',
+                    y='Average Grade',
+                    title='Average Grade Over Time',
+                    markers=True
+                )
+                st.plotly_chart(fig2, use_container_width=True)
+            
+            # Chart 3: Stress over time
+            col3, col4 = st.columns(2)
+            
+            with col3:
+                fig3 = px.line(
+                    ts_df,
+                    x='Date',
+                    y='Stress Level',
+                    title='Stress Level Over Time',
+                    markers=True
+                )
+                st.plotly_chart(fig3, use_container_width=True)
+            
+            with col4:
+                # Chart 4: Sleep over time
+                fig4 = px.line(
+                    ts_df,
+                    x='Date',
+                    y='Sleep Hours',
+                    title='Sleep Hours Over Time',
+                    markers=True
+                )
+                st.plotly_chart(fig4, use_container_width=True)
+        else:
+            st.info("No time-series data available - need survey data.")
