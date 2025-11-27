@@ -1,9 +1,5 @@
 """
 Business logic for student analytics calculations.
-Separated from views for testability and reusability.
-
-TDD Approach: This file contains method stubs.
-Tests are written first and will fail. Then implement each method to pass tests.
 """
 
 from typing import List, Optional, Dict
@@ -19,49 +15,75 @@ class StudentAnalyticsService:
         total_sessions: int
     ) -> float:
         """Calculate attendance % for a student. Returns 0 if total_sessions is 0."""
-        pass
+        if total_sessions == 0:
+            return 0.0
+        
+        return (attended_sessions / total_sessions) * 100
     
     @staticmethod
     def calculate_overall_attendance(
-        module_attendances: List[Dict[str, int]]
+        course_attendances: List[Dict[str, int]]
     ) -> float:
-        """Calculate overall attendance % across multiple modules."""
-        pass
+        """Calculate overall attendance % across multiple courses."""
+        if not course_attendances:
+            return 0.0
+        
+        total_attended = sum(c['attended'] for c in course_attendances)
+        total_sessions = sum(c['total'] for c in course_attendances)
+        
+        return StudentAnalyticsService.calculate_attendance_percentage(
+            total_attended, total_sessions
+        )
     
     # Grade calculations
     
     @staticmethod
     def calculate_average_grade(grades: List[float]) -> Optional[float]:
         """Calculate average grade from list. Returns None if empty."""
-        pass
+        if not grades:
+            return None
+        
+        return sum(grades) / len(grades)
     
     @staticmethod
-    def calculate_overall_average_marks(module_grades: List[float]) -> Optional[float]:
-        """Calculate overall average marks across multiple modules."""
-        pass
+    def calculate_overall_average_marks(course_grades: List[float]) -> Optional[float]:
+        """Calculate overall average marks across multiple courses."""
+        return StudentAnalyticsService.calculate_average_grade(course_grades)
     
-    # Module calculations
+    # Course calculations
     
     @staticmethod
     def calculate_total_sessions(weeks: int, sessions_per_week: int) -> int:
-        """Calculate total sessions for a module."""
-        pass
+        """Calculate total sessions for a course."""
+        return weeks * sessions_per_week
     
     @staticmethod
-    def calculate_module_load(enrolled_module_ids: List[int]) -> int:
-        """Calculate number of enrolled modules."""
-        pass
+    def calculate_course_load(enrolled_course_ids: List[int]) -> int:
+        """Calculate number of enrolled courses."""
+        return len(enrolled_course_ids)
     
     # Binning and grouping
     
     @staticmethod
     def get_attendance_percentile_bin(attendance_pct: float) -> str:
         """Return attendance bin label (e.g., '50-60%'). Bins are 10% increments."""
-        pass
+        attendance_pct = max(0.0, min(100.0, attendance_pct))
+        bin_index = int(attendance_pct // 10)
+        
+        if bin_index == 10:  # 100% edge case
+            bin_index = 9
+        
+        lower = bin_index * 10
+        upper = lower + 10
+        
+        return f"{lower}-{upper}%"
     
     # Validation
     
     @staticmethod
     def validate_student_name(first_name: str, last_name: str) -> bool:
         """Validate both first and last name are non-empty after stripping whitespace."""
-        pass
+        first_name_valid = first_name.strip() != ""
+        last_name_valid = last_name.strip() != ""
+        
+        return first_name_valid and last_name_valid

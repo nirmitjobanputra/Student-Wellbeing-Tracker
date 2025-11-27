@@ -14,9 +14,9 @@ import pytest
 from app.services.student_analytics_service import StudentAnalyticsService
 
 
-# ============================================================================
+
 # Attendance Calculation Tests
-# ============================================================================
+
 
 class TestAttendanceCalculation:
     """Test attendance percentage calculation business logic."""
@@ -92,9 +92,8 @@ class TestAttendanceCalculation:
         assert result == pytest.approx(83.333, rel=0.01)
 
 
-# ============================================================================
 # Average Grade Calculation Tests
-# ============================================================================
+
 
 class TestAverageGradeCalculation:
     """Test average grade calculation business logic."""
@@ -155,16 +154,16 @@ class TestAverageGradeCalculation:
         assert result == pytest.approx(45.166, rel=0.01)
 
 
-# ============================================================================
+
 # Total Sessions Calculation Tests
-# ============================================================================
+
 
 class TestTotalSessionsCalculation:
-    """Test total sessions calculation for a module."""
+    """Test total sessions calculation for a course."""
     
     def test_calculate_total_sessions_normal_case(self):
         """Test total sessions calculation with normal values."""
-        # Given: Module with 12 weeks and 3 sessions per week
+        # Given: Course with 12 weeks and 3 sessions per week
         weeks = 12
         sessions_per_week = 3
         
@@ -219,9 +218,7 @@ class TestTotalSessionsCalculation:
         assert result == 10
 
 
-# ============================================================================
 # Attendance Percentile Binning Tests
-# ============================================================================
 
 class TestAttendancePercentileBinning:
     """Test attendance percentile binning logic."""
@@ -305,17 +302,14 @@ class TestAttendancePercentileBinning:
         assert result == "0-10%"
 
 
-# ============================================================================
-# Multi-Module Enrollment Tests
-# ============================================================================
-
-class TestMultiModuleEnrollment:
-    """Test business logic for students enrolled in multiple modules."""
+# Multi-Course Enrollment Tests
+class TestMultiCourseEnrollment:
+    """Test business logic for students enrolled in multiple courses."""
     
-    def test_calculate_overall_attendance_multiple_modules(self):
-        """Test overall attendance calculation across multiple modules."""
-        # Given: Student attended different percentages in 3 modules
-        module_attendances = [
+    def test_calculate_overall_attendance_multiple_courses(self):
+        """Test overall attendance calculation across multiple courses."""
+        # Given: Student attended different percentages in 3 courses
+        course_attendances = [
             {'attended': 18, 'total': 20},  # 90%
             {'attended': 8, 'total': 10},   # 80%
             {'attended': 15, 'total': 15},  # 100%
@@ -323,47 +317,47 @@ class TestMultiModuleEnrollment:
         
         # When: Calculating overall attendance
         result = StudentAnalyticsService.calculate_overall_attendance(
-            module_attendances
+            course_attendances
         )
         
         # Then: Should return weighted average (41/45 = 91.11%)
         assert result == pytest.approx(91.111, rel=0.01)
     
-    def test_calculate_overall_attendance_single_module(self):
-        """Test overall attendance with single module enrollment."""
-        # Given: Student in only one module
-        module_attendances = [
+    def test_calculate_overall_attendance_single_course(self):
+        """Test overall attendance with single course enrollment."""
+        # Given: Student in only one course
+        course_attendances = [
             {'attended': 15, 'total': 20},  # 75%
         ]
         
         # When: Calculating overall attendance
         result = StudentAnalyticsService.calculate_overall_attendance(
-            module_attendances
+            course_attendances
         )
         
         # Then: Should return 75.0%
         assert result == 75.0
     
-    def test_calculate_overall_attendance_no_modules(self):
-        """Test overall attendance with no module enrollment."""
-        # Given: Student not enrolled in any modules
-        module_attendances = []
+    def test_calculate_overall_attendance_no_courses(self):
+        """Test overall attendance with no course enrollment."""
+        # Given: Student not enrolled in any courses
+        course_attendances = []
         
         # When: Calculating overall attendance
         result = StudentAnalyticsService.calculate_overall_attendance(
-            module_attendances
+            course_attendances
         )
         
         # Then: Should return 0.0
         assert result == 0.0
     
-    def test_calculate_overall_average_marks_multiple_modules(self):
-        """Test overall average marks calculation across multiple modules."""
-        # Given: Student has different grades in 3 modules
-        module_grades = [85.0, 90.0, 78.5]
+    def test_calculate_overall_average_marks_multiple_courses(self):
+        """Test overall average marks calculation across multiple courses."""
+        # Given: Student has different grades in 3 courses
+        course_grades = [85.0, 90.0, 78.5]
         
         # When: Calculating overall average marks
-        result = StudentAnalyticsService.calculate_overall_average_marks(module_grades)
+        result = StudentAnalyticsService.calculate_overall_average_marks(course_grades)
         
         # Then: Should return average (84.5)
         assert result == pytest.approx(84.5, rel=0.01)
@@ -371,44 +365,41 @@ class TestMultiModuleEnrollment:
     def test_calculate_overall_average_marks_no_grades(self):
         """Test overall average marks with no grades."""
         # Given: Student has no grades yet
-        module_grades = []
+        course_grades = []
         
         # When: Calculating overall average marks
-        result = StudentAnalyticsService.calculate_overall_average_marks(module_grades)
+        result = StudentAnalyticsService.calculate_overall_average_marks(course_grades)
         
         # Then: Should return None
         assert result is None
     
-    def test_calculate_module_load(self):
-        """Test module load calculation (number of enrolled modules)."""
-        # Given: Student enrolled in 3 modules
-        enrolled_module_ids = [1, 2, 3]
+    def test_calculate_course_load(self):
+        """Test course load calculation (number of enrolled courses)."""
+        # Given: Student enrolled in 3 courses
+        enrolled_course_ids = [1, 2, 3]
         
-        # When: Calculating module load
-        result = StudentAnalyticsService.calculate_module_load(
-            enrolled_module_ids
+        # When: Calculating course load
+        result = StudentAnalyticsService.calculate_course_load(
+            enrolled_course_ids
         )
         
         # Then: Should return 3
         assert result == 3
     
-    def test_calculate_module_load_no_enrollment(self):
-        """Test module load with no enrollment."""
-        # Given: Student not enrolled in any modules
-        enrolled_module_ids = []
+    def test_calculate_course_load_no_enrollment(self):
+        """Test course load with no enrollment."""
+        # Given: Student not enrolled in any courses
+        enrolled_course_ids = []
         
-        # When: Calculating module load
-        result = StudentAnalyticsService.calculate_module_load(
-            enrolled_module_ids
+        # When: Calculating course load
+        result = StudentAnalyticsService.calculate_course_load(
+            enrolled_course_ids
         )
         
         # Then: Should return 0
         assert result == 0
-
-
-# ============================================================================
 # Student Validation Tests
-# ============================================================================
+
 
 class TestStudentValidation:
     """Test student data validation business logic."""
