@@ -31,39 +31,39 @@ CREATE TABLE IF NOT EXISTS [User] (
 
 CREATE UNIQUE INDEX IF NOT EXISTS [IX_User_Email] ON [User] ([Email]);
 
-CREATE TABLE IF NOT EXISTS Course (
-    Course_ID INTEGER PRIMARY KEY,
+CREATE TABLE IF NOT EXISTS Module (
+    Module_ID INTEGER PRIMARY KEY,
     User_ID INTEGER NOT NULL,
     Name TEXT NOT NULL,
     Weeks INTEGER NOT NULL,
     SessionsPerWeek INTEGER NOT NULL,
     TimeStampUTC_Create DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     TimeStampUTC_Amend DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    Course_UID TEXT NOT NULL DEFAULT (lower(hex(randomblob(16)))),
-    CONSTRAINT FK_Course_User FOREIGN KEY (User_ID) REFERENCES [User](User_ID),
-    CONSTRAINT UQ_Course_Name UNIQUE (Name)
+    Module_UID TEXT NOT NULL DEFAULT (lower(hex(randomblob(16)))),
+    CONSTRAINT FK_Module_User FOREIGN KEY (User_ID) REFERENCES [User](User_ID),
+    CONSTRAINT UQ_Module_Name UNIQUE (Name)
 );
 
 CREATE TABLE IF NOT EXISTS Assignment (
     Assignment_ID INTEGER PRIMARY KEY,
-    Course_ID INTEGER NOT NULL,
+    Module_ID INTEGER NOT NULL,
     Name TEXT NOT NULL,
     Deadline DATETIME NOT NULL,
     TimeStampUTC_Create DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     TimeStampUTC_Amend DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     Assignment_UID TEXT NOT NULL DEFAULT (lower(hex(randomblob(16)))),
-    CONSTRAINT FK_Assignment_Course FOREIGN KEY (Course_ID) REFERENCES Course(Course_ID)
+    CONSTRAINT FK_Assignment_Module FOREIGN KEY (Module_ID) REFERENCES Module(Module_ID)
 );
 
-CREATE TABLE IF NOT EXISTS StudentCourse (
-    StudentCourse_ID INTEGER PRIMARY KEY,
-    Course_ID INTEGER NOT NULL,
+CREATE TABLE IF NOT EXISTS StudentModule (
+    StudentModule_ID INTEGER PRIMARY KEY,
+    Module_ID INTEGER NOT NULL,
     Student_ID INTEGER NOT NULL,
     TimeStampUTC_Create DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     TimeStampUTC_Amend DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    StudentCourse_UID TEXT NOT NULL DEFAULT (lower(hex(randomblob(16)))),
-    CONSTRAINT FK_StudentCourse_Course FOREIGN KEY (Course_ID) REFERENCES Course(Course_ID),
-    CONSTRAINT FK_StudentCourse_Student FOREIGN KEY (Student_ID) REFERENCES Student(Student_ID)
+    StudentModule_UID TEXT NOT NULL DEFAULT (lower(hex(randomblob(16)))),
+    CONSTRAINT FK_StudentModule_Module FOREIGN KEY (Module_ID) REFERENCES Module(Module_ID),
+    CONSTRAINT FK_StudentModule_Student FOREIGN KEY (Student_ID) REFERENCES Student(Student_ID)
 );
 
 CREATE TABLE IF NOT EXISTS Survey (
@@ -93,7 +93,7 @@ CREATE TABLE IF NOT EXISTS AssignmentSubmission (
 
 CREATE TABLE IF NOT EXISTS Attendance (
     Attendance_ID INTEGER PRIMARY KEY,
-    Course_ID INTEGER NOT NULL,
+    Module_ID INTEGER NOT NULL,
     Student_ID INTEGER NOT NULL,
     Week INTEGER NOT NULL,
     SessionsAttended INTEGER NOT NULL,
@@ -101,5 +101,5 @@ CREATE TABLE IF NOT EXISTS Attendance (
     TimeStampUTC_Amend DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     Attendance_UID TEXT NOT NULL DEFAULT (lower(hex(randomblob(16)))),
     CONSTRAINT FK_Attendance_Student FOREIGN KEY (Student_ID) REFERENCES Student(Student_ID),
-    CONSTRAINT FK_Attendance_Course FOREIGN KEY (Course_ID) REFERENCES Course(Course_ID)
+    CONSTRAINT FK_Attendance_Module FOREIGN KEY (Module_ID) REFERENCES Module(Module_ID)
 );
