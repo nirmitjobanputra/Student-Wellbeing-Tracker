@@ -1,10 +1,12 @@
-from app.models.models import Base, Role, User
+from app.models.models import Base, Role, User, Course
 import sqlite3
 import bcrypt
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy import create_engine
 import sys
 import os
+import uuid
+from datetime import datetime, timezone
 
 # Ensure project root is on sys.path
 PROJECT_ROOT = os.path.dirname(__file__)
@@ -32,6 +34,14 @@ TEST_CREDENTIALS = {
     'wellbeing@warwick.ac.uk': 'wellbeing123',
 }
 # ============================================================================
+
+
+def get_now():
+    return datetime.now(timezone.utc)
+
+
+def get_uid():
+    return str(uuid.uuid4())
 
 
 def hash_password(plain_password: str) -> str:
@@ -108,6 +118,28 @@ def seed_data(engine):
 
     session.add_all([admin_user, ai_director_user,
                     eng_director_user, wellbeing_user])
+
+    # Courses
+
+    AI_course = Course(
+        Course_ID=1,
+        User_ID=2,  # AI Course Director
+        Name='AI Course',
+        TimeStampUTC_Create=get_now(),
+        TimeStampUTC_Amend=get_now(),
+        Course_UID=get_uid()
+    )
+
+    Engineering_course = Course(
+        Course_ID=2,
+        User_ID=3,  # Engineering Course Director
+        Name='Engineering Course',
+        TimeStampUTC_Create=get_now(),
+        TimeStampUTC_Amend=get_now(),
+        Course_UID=get_uid()
+    )
+
+    session.add_all([AI_course, Engineering_course])
 
     session.commit()
     print("Data successfully seeded.")

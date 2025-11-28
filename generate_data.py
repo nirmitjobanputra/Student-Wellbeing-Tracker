@@ -1,183 +1,158 @@
-import sqlite3
 from faker import Faker
 import random
 import uuid
 from datetime import date, datetime, timedelta, timezone
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+from app.models.models import Student, Course, Module, StudentCourse, Survey, Assignment, AssignmentSubmission, Attendance
+
+# Database setup
+DB_NAME = 'pai_group.db'
+DB_URL = f'sqlite:///{DB_NAME}'
 
 
-def get_now_str():
-    return datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+def get_engine():
+    return create_engine(DB_URL)
+
+
+def get_session(engine):
+    Session = sessionmaker(bind=engine)
+    return Session()
+
+
+def get_now():
+    return datetime.now(timezone.utc)
 
 
 def get_uid():
     return str(uuid.uuid4())
 
 
-DB_PATH = "pai_group.db"
-
+fake_seed = 42
+random.seed(fake_seed)
 fake = Faker()
-Faker.seed(42)   # makes synthetic data the same every time
-random.seed(42)
+Faker.seed(fake_seed)
 
 # STUDENTS
 
 
-def insert_students(n=50):
-    # Insert fake students into Student table.
-    conn = sqlite3.connect(DB_PATH)
-    cur = conn.cursor()
-
+def insert_students(session, n=50):
+    print(f"Inserting {n} students...")
     students = []
     for _ in range(n):
-        now = get_now_str()
-        students.append((
-            fake.first_name(),
-            fake.last_name(),
-            now,
-            now,
-            get_uid()
-        ))
+        student = Student(
+            First_Name=fake.first_name(),
+            Last_Name=fake.last_name(),
+            TimeStampUTC_Create=get_now(),
+            TimeStampUTC_Amend=get_now(),
+            Student_UID=get_uid()
+        )
+        students.append(student)
+    session.add_all(students)
+    session.commit()
+    print(f"Inserted {len(students)} students.")
 
-    cur.executemany(
-        "INSERT INTO Student (First_Name, Last_Name, TimeStampUTC_Create, TimeStampUTC_Amend, Student_UID) VALUES (?, ?, ?, ?, ?);",
-        students
-    )
-
-    conn.commit()
-    conn.close()
-    print(f"{n} students inserted.")
+# MODULES (formerly courses)
 
 
-# USERS (DIRECTORS / ADMINS)
+def insert_modules(session):
+    print("Inserting modules...")
+    # Get existing courses (seeded by seed_db.py)
+    courses = session.query(Course).all()
+    if not courses:
+        print("No courses found. Please run seed_db.py first.")
+        return
 
-def _get_role_id(cur, role_name: str) -> int:
-    cur.execute("SELECT Role_ID FROM Role WHERE Name = ?;", (role_name,))
-    row = cur.fetchone()
-    if row is None:
-        raise ValueError(
-            f"Role '{role_name}' not found. Did you run insert_roles() first?")
-    return row[0]
+    # Define modules and assign them to courses
+    # We'll assign them round-robin or based on some logic.
+    # For simplicity, let's split them between the available courses.
 
-# COURSES
-
-
-def insert_courses():
-
-    # Insert courses into Course table.
-    # Each course is assigned to a director user.
-
-    conn = sqlite3.connect(DB_PATH)
-    cur = conn.cursor()
-
-    # Get director users (AI and Engineering)
-    cur.execute(
-        """
-        SELECT u.User_ID
-        FROM [User] u
-        JOIN Role r ON u.Role_ID = r.Role_ID
-        WHERE r.Name IN ('AI Course Director', 'Engineering Course Director')
-        ORDER BY u.User_ID;
-        """
-    )
-    director_ids = [row[0] for row in cur.fetchall()]
-
-    course_names = [
+    module_names = [
+        "AI Ethics",
+        "Cloud Computing Fundamentals",
+        "Data Mining",
+        "Database Systems Design",
         "Deep Learning",
+        "DevOps Practices",
         "FAIR",
         "Industry",
-        "AI Ethics",
-        "Statistics",
+        "Network Security",
         "Programming for Data Science",
-        "Data Mining"
+        "Software Engineering Principles",
+        "Statistics"
     ]
 
-    if not director_ids:
-        conn.close()
-        raise ValueError("No director users found. Did you run seed_db.py?")
+    modules = []
+    for i, name in enumerate(module_names):
+        # Round robin assignment to courses
+        course = courses[i % len(courses)]
 
-    courses = []
-    # Assign courses to directors in a round-robin fashion
-    for i, name in enumerate(course_names):
-        user_id = director_ids[i % len(director_ids)]
-        weeks = random.choice([8, 10, 12])          # e.g. 8, 10, or 12 weeks
+        weeks = random.choice([8, 10, 12])
         sessions_per_week = random.choice([1, 2, 3])
-        now = get_now_str()
-        courses.append(
-            (user_id, name, weeks, sessions_per_week, now, now, get_uid()))
 
-    cur.executemany(
-        """
-        INSERT OR IGNORE INTO Course (User_ID, Name, Weeks, SessionsPerWeek, TimeStampUTC_Create, TimeStampUTC_Amend, Course_UID)
-        VALUES (?, ?, ?, ?, ?, ?, ?);
-        """,
-        courses
-    )
+        module = Module(
+            Course_ID=course.Course_ID,
+            Name=name,
+            Weeks=weeks,
+            SessionsPerWeek=sessions_per_week,
+            TimeStampUTC_Create=get_now(),
+            TimeStampUTC_Amend=get_now(),
+            Module_UID=get_uid()
+        )
+        modules.append(module)
 
-    conn.commit()
-    conn.close()
-    print(f"{len(courses)} courses inserted (1 director user per course).")
-
+    session.add_all(modules)
+    session.commit()
+    print(f"Inserted {len(modules)} modules.")
 
 # STUDENT–COURSE LINKS
 
-def insert_student_courses(max_courses_per_student=1):
 
-    # Link each student to 1–max_courses_per_student random courses in StudentCourse.
+def insert_student_courses(session):
+    print("Linking students to courses...")
+    students = session.query(Student).all()
+    courses = session.query(Course).all()
 
-    conn = sqlite3.connect(DB_PATH)
-    cur = conn.cursor()
+    if not students or not courses:
+        print("Need students and courses before creating links.")
+        return
 
-    cur.execute("SELECT Student_ID FROM Student;")
-    student_ids = [row[0] for row in cur.fetchall()]
+    student_courses = []
+    for student in students:
+        # Assign 1 to max_courses_per_student courses
+        chosen_courses = random.sample(courses, 1)
 
-    cur.execute("SELECT Course_ID FROM Course;")
-    course_ids = [row[0] for row in cur.fetchall()]
+        for course in chosen_courses:
+            link = StudentCourse(
+                Course_ID=course.Course_ID,
+                Student_ID=student.Student_ID,
+                TimeStampUTC_Create=get_now(),
+                TimeStampUTC_Amend=get_now(),
+                StudentCourse_UID=get_uid()
+            )
+            student_courses.append(link)
 
-    if not student_ids or not course_ids:
-        conn.close()
-        raise ValueError(
-            "Need students and courses before creating StudentCourse links.")
-
-    links = []
-    for sid in student_ids:
-        k = random.randint(1, min(max_courses_per_student, len(course_ids)))
-        chosen_courses = random.sample(course_ids, k)
-        for cid in chosen_courses:
-            # Table is (Course_ID, Student_ID)
-            now = get_now_str()
-            links.append((cid, sid, now, now, get_uid()))
-
-    cur.executemany(
-        "INSERT INTO StudentCourse (Course_ID, Student_ID, TimeStampUTC_Create, TimeStampUTC_Amend, StudentCourse_UID) VALUES (?, ?, ?, ?, ?);",
-        links
-    )
-
-    conn.commit()
-    conn.close()
-    print(f"{len(links)} student–course links inserted.")
-
+    session.add_all(student_courses)
+    session.commit()
+    print(f"Inserted {len(student_courses)} student-course links.")
 
 # SURVEYS
 
-def insert_surveys(n_weeks=12, start_date=date(2025, 1, 6)):
 
-    # One survey per student per week.
-    # Uses Survey(Student_ID, Date, StressLevel, AvgSleepHours).
-
-    conn = sqlite3.connect(DB_PATH)
-    cur = conn.cursor()
-
-    cur.execute("SELECT Student_ID FROM Student;")
-    student_ids = [row[0] for row in cur.fetchall()]
-
-    if not student_ids:
-        conn.close()
-        raise ValueError("Need students before creating surveys.")
+def insert_surveys(session, n_weeks=12, start_date=date(2025, 1, 6)):
+    print("Inserting surveys...")
+    students = session.query(Student).all()
+    if not students:
+        print("Need students before creating surveys.")
+        return
 
     surveys = []
     for week in range(1, n_weeks + 1):
         survey_date = start_date + timedelta(weeks=week - 1)
-        for sid in student_ids:
+        # Convert date to datetime for the model
+        survey_datetime = datetime.combine(survey_date, datetime.min.time())
+
+        for student in students:
             # Make it more realistic: stress a bit higher near the end
             base_stress = random.randint(1, 5)
             if week > n_weeks * 0.7:
@@ -189,194 +164,178 @@ def insert_surveys(n_weeks=12, start_date=date(2025, 1, 6)):
             else:
                 avg_sleep = random.randint(6, 9)
 
-            now = get_now_str()
-            surveys.append(
-                (sid, survey_date.isoformat(), base_stress,
-                 avg_sleep, now, now, get_uid())
+            survey = Survey(
+                Student_ID=student.Student_ID,
+                Date=survey_datetime,
+                StressLevel=base_stress,
+                AvgSleepHours=avg_sleep,
+                TimeStampUTC_Create=get_now(),
+                TimeStampUTC_Amend=get_now(),
+                Survey_UID=get_uid()
             )
+            surveys.append(survey)
 
-    cur.executemany(
-        """
-        INSERT INTO Survey (Student_ID, Date, StressLevel, AvgSleepHours, TimeStampUTC_Create, TimeStampUTC_Amend, Survey_UID)
-        VALUES (?, ?, ?, ?, ?, ?, ?);
-        """,
-        surveys
-    )
-
-    conn.commit()
-    conn.close()
-    print(f"{len(surveys)} survey records inserted.")
-
+    session.add_all(surveys)
+    session.commit()
+    print(f"Inserted {len(surveys)} survey records.")
 
 # ATTENDANCE
 
-def insert_attendance():
 
-    # Attendance per student–course per week, based on Course.Weeks and SessionsPerWeek.
-    # Fills Attendance(Course_ID, Student_ID, Week, SessionsAttended).
+def insert_attendance(session):
+    print("Inserting attendance...")
+    # Attendance is per Module per Student.
+    # Student -> Course -> Module
 
-    conn = sqlite3.connect(DB_PATH)
-    cur = conn.cursor()
+    # Fetch all student-course links
+    student_courses = session.query(StudentCourse).all()
+    if not student_courses:
+        print("Need StudentCourse links.")
+        return
 
-    cur.execute(
-        """
-        SELECT sc.Student_ID, sc.Course_ID, c.Weeks, c.SessionsPerWeek
-        FROM StudentCourse sc
-        JOIN Course c ON sc.Course_ID = c.Course_ID;
-        """
-    )
-    rows = cur.fetchall()
+    # Pre-fetch modules for each course to avoid N+1 queries
+    # Map Course_ID -> List[Module]
+    all_modules = session.query(Module).all()
+    modules_by_course = {}
+    for m in all_modules:
+        modules_by_course.setdefault(m.Course_ID, []).append(m)
 
-    if not rows:
-        conn.close()
-        raise ValueError(
-            "Need StudentCourse and Course data before creating Attendance.")
+    attendance_records = []
+    for sc in student_courses:
+        course_modules = modules_by_course.get(sc.Course_ID, [])
+        for module in course_modules:
+            for week in range(1, module.Weeks + 1):
+                max_sessions = module.SessionsPerWeek
+                # Most sessions attended, with some absences
+                attended = max(0, min(max_sessions, int(
+                    random.gauss(max_sessions - 0.5, 1))))
 
-    attendance_rows = []
-    for student_id, course_id, n_weeks, sessions_per_week in rows:
-        for week in range(1, n_weeks + 1):
-            max_sessions = sessions_per_week
-            # Most sessions attended, with some absences
-            attended = max(0, min(max_sessions, int(
-                random.gauss(max_sessions - 0.5, 1))))
-            now = get_now_str()
-            attendance_rows.append(
-                (course_id, student_id, week, attended, now, now, get_uid()))
+                att = Attendance(
+                    Module_ID=module.Module_ID,
+                    Student_ID=sc.Student_ID,
+                    Week=week,
+                    SessionsAttended=attended,
+                    TimeStampUTC_Create=get_now(),
+                    TimeStampUTC_Amend=get_now(),
+                    Attendance_UID=get_uid()
+                )
+                attendance_records.append(att)
 
-    cur.executemany(
-        """
-        INSERT INTO Attendance (Course_ID, Student_ID, Week, SessionsAttended, TimeStampUTC_Create, TimeStampUTC_Amend, Attendance_UID)
-        VALUES (?, ?, ?, ?, ?, ?, ?);
-        """,
-        attendance_rows
-    )
-
-    conn.commit()
-    conn.close()
-    print(f"{len(attendance_rows)} attendance records inserted.")
-
+    session.add_all(attendance_records)
+    session.commit()
+    print(f"Inserted {len(attendance_records)} attendance records.")
 
 # ASSIGNMENTS
 
-def insert_assignments(assignments_per_course=3, start_date=date(2025, 1, 6)):
 
-    # Create a few assignments per course with deadlines spread over the term.
-    # Uses Assignment(Course_ID, Name, Deadline).
+def insert_assignments(session, assignments_per_module=3, start_date=date(2025, 1, 6)):
+    print("Inserting assignments...")
+    modules = session.query(Module).all()
+    if not modules:
+        print("Need modules before creating assignments.")
+        return
 
-    conn = sqlite3.connect(DB_PATH)
-    cur = conn.cursor()
-
-    cur.execute("SELECT Course_ID, Weeks FROM Course;")
-    courses = cur.fetchall()
-
-    if not courses:
-        conn.close()
-        raise ValueError("Need courses before creating assignments.")
-
-    assignment_rows = []
-    for course_id, n_weeks in courses:
-        for i in range(1, assignments_per_course + 1):
-            name = f"Assignment {i}"
-            # Spread deadlines roughly evenly across course weeks
+    assignments = []
+    for module in modules:
+        for i in range(1, assignments_per_module + 1):
+            name = f"Assignment {i} - {module.Name}"
+            # Spread deadlines roughly evenly across module weeks
             week_for_deadline = int(
-                (n_weeks / (assignments_per_course + 1)) * i)
-            week_for_deadline = max(1, min(n_weeks, week_for_deadline))
-            deadline = start_date + timedelta(weeks=week_for_deadline - 1)
-            now = get_now_str()
-            assignment_rows.append(
-                (course_id, name, deadline.isoformat(), now, now, get_uid())
+                (module.Weeks / (assignments_per_module + 1)) * i)
+            week_for_deadline = max(1, min(module.Weeks, week_for_deadline))
+            deadline_date = start_date + timedelta(weeks=week_for_deadline - 1)
+            deadline_datetime = datetime.combine(
+                deadline_date, datetime.min.time())
+
+            assignment = Assignment(
+                Module_ID=module.Module_ID,
+                Name=name,
+                Deadline=deadline_datetime,
+                TimeStampUTC_Create=get_now(),
+                TimeStampUTC_Amend=get_now(),
+                Assignment_UID=get_uid()
             )
+            assignments.append(assignment)
 
-    cur.executemany(
-        """
-        INSERT INTO Assignment (Course_ID, Name, Deadline, TimeStampUTC_Create, TimeStampUTC_Amend, Assignment_UID)
-        VALUES (?, ?, ?, ?, ?, ?);
-        """,
-        assignment_rows
-    )
-
-    conn.commit()
-    conn.close()
-    print(f"{len(assignment_rows)} assignments inserted.")
-
+    session.add_all(assignments)
+    session.commit()
+    print(f"Inserted {len(assignments)} assignments.")
 
 # ASSIGNMENT SUBMISSIONS
 
-def insert_assignment_submissions(submit_prob=0.9):
 
-    # Create assignment submissions with grades for students who are enrolled in the course.
-    # Uses AssignmentSubmission(Assignment_ID, Student_ID, SubmittedTime, GradePercentage).
+def insert_assignment_submissions(session, submit_prob=0.9):
+    print("Inserting assignment submissions...")
 
-    conn = sqlite3.connect(DB_PATH)
-    cur = conn.cursor()
+    # We need to know which students are taking which assignments.
+    # Student -> Course -> Module -> Assignment
 
-    # Enrolments
-    cur.execute("SELECT Student_ID, Course_ID FROM StudentCourse;")
-    enrolments = cur.fetchall()
+    student_courses = session.query(StudentCourse).all()
+    if not student_courses:
+        print("Need StudentCourse links.")
+        return
 
-    # Assignments
-    cur.execute("SELECT Assignment_ID, Course_ID, Deadline FROM Assignment;")
-    assignments = cur.fetchall()
+    # Map Course_ID -> List[Module]
+    all_modules = session.query(Module).all()
+    modules_by_course = {}
+    for m in all_modules:
+        modules_by_course.setdefault(m.Course_ID, []).append(m)
 
-    if not enrolments or not assignments:
-        conn.close()
-        raise ValueError(
-            "Need StudentCourse and Assignment data before creating submissions.")
-
-    assignment_by_course = {}
-    for assignment_id, course_id, deadline in assignments:
-        assignment_by_course.setdefault(course_id, []).append(
-            (assignment_id, deadline)
-        )
+    # Map Module_ID -> List[Assignment]
+    all_assignments = session.query(Assignment).all()
+    assignments_by_module = {}
+    for a in all_assignments:
+        assignments_by_module.setdefault(a.Module_ID, []).append(a)
 
     submissions = []
-    for student_id, course_id in enrolments:
-        course_assignments = assignment_by_course.get(course_id, [])
-        for assignment_id, deadline in course_assignments:
-            if random.random() <= submit_prob:
-                deadline_dt = datetime.fromisoformat(deadline)
-                # submit ±2 days around deadline
-                days_offset = random.randint(-2, 2)
-                submitted_dt = deadline_dt + timedelta(days=days_offset)
+    for sc in student_courses:
+        course_modules = modules_by_course.get(sc.Course_ID, [])
+        for module in course_modules:
+            module_assignments = assignments_by_module.get(
+                module.Module_ID, [])
+            for assignment in module_assignments:
+                if random.random() <= submit_prob:
+                    # submit ±2 days around deadline
+                    days_offset = random.randint(-2, 2)
+                    submitted_dt = assignment.Deadline + \
+                        timedelta(days=days_offset)
 
-                grade = round(random.gauss(75, 10), 1)  # mean 75%, sd 10
-                grade = max(0.0, min(100.0, grade))
+                    grade = round(random.gauss(75, 10), 1)  # mean 75%, sd 10
+                    grade = max(0.0, min(100.0, grade))
 
-                now = get_now_str()
-                submissions.append(
-                    (
-                        assignment_id,
-                        student_id,
-                        submitted_dt.strftime("%Y-%m-%d %H:%M:%S"),
-                        grade,
-                        now,
-                        now,
-                        get_uid()
+                    sub = AssignmentSubmission(
+                        Assignment_ID=assignment.Assignment_ID,
+                        Student_ID=sc.Student_ID,
+                        SubmittedTime=submitted_dt,
+                        GradePercentage=grade,
+                        TimeStampUTC_Create=get_now(),
+                        TimeStampUTC_Amend=get_now(),
+                        AssignmentSubmission_UID=get_uid()
                     )
-                )
+                    submissions.append(sub)
 
-    cur.executemany(
-        """
-        INSERT INTO AssignmentSubmission
-            (Assignment_ID, Student_ID, SubmittedTime, GradePercentage, TimeStampUTC_Create, TimeStampUTC_Amend, AssignmentSubmission_UID)
-        VALUES (?, ?, ?, ?, ?, ?, ?);
-        """,
-        submissions
-    )
+    session.add_all(submissions)
+    session.commit()
+    print(f"Inserted {len(submissions)} assignment submissions.")
 
-    conn.commit()
-    conn.close()
-    print(f"{len(submissions)} assignment submissions inserted.")
-
-
-# MAIN
 
 if __name__ == "__main__":
-    # Generate the data
-    insert_students(50)
-    insert_courses()
-    insert_student_courses(max_courses_per_student=1)
-    insert_surveys(n_weeks=12, start_date=date(2025, 1, 6))
-    insert_attendance()
-    insert_assignments(assignments_per_course=3, start_date=date(2025, 1, 6))
-    insert_assignment_submissions(submit_prob=0.9)
+    engine = get_engine()
+    session = get_session(engine)
+
+    try:
+        insert_students(session, 50)
+        insert_modules(session)
+        insert_student_courses(session)
+        insert_surveys(session, n_weeks=12, start_date=date(2025, 1, 6))
+        insert_attendance(session)
+        insert_assignments(session, assignments_per_module=3,
+                           start_date=date(2025, 1, 6))
+        insert_assignment_submissions(session, submit_prob=0.9)
+        print("Data generation complete.")
+    except Exception as e:
+        session.rollback()
+        print(f"An error occurred: {e}")
+        raise
+    finally:
+        session.close()
