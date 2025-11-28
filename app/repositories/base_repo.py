@@ -1,6 +1,7 @@
 class BaseRepository:
-    def __init__(self, session):
+    def __init__(self, session, model):
         self.session = session
+        self.model = model
 
     def add(self, obj):
         self.session.add(obj)
@@ -11,11 +12,11 @@ class BaseRepository:
         self.session.commit()
 
     def update(self, obj):
-        self.session.update(obj)
+        self.session.merge(obj)
         self.session.commit()
 
     def get_all(self):
         return self.session.query(self.model).all()
 
     def get_by_id(self, id):
-        return self.session.query(self.model).get(id)
+        return self.session.get(self.model, id)
