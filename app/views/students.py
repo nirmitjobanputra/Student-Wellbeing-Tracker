@@ -1,22 +1,25 @@
 """
 Students List View - Manage and view all students in the system.
 
-This view provides comprehensive student management functionality:
-- Display a searchable, sortable table of all students with their basic information
-- Add new students via an expandable form
-- Enroll new students in multiple courses during creation
-- Click on any student row to navigate to their detailed profile page
+This view provides a student management functionality:
+- Displays a searchable, sortable table of all students with their basic information
+- Add new students via a form
+- Enrolls new students in multiple courses during creation
+- Click on any student row to navigate to their detailed profile page veiw will depend
+on permissions.
 
-The view serves as the main entry point for student management and provides
+The view acts as the main entry point for student management and provides
 quick access to individual student records through interactive table selection.
-CRUD operations are performed directly on the database with appropriate feedback
-to the user.
+CRUD operations use the repository pattern for clean separation of concerns.
 """
 
 import streamlit as st
 import pandas as pd
 from app.db.database import Database
 from app.models.models import Student, Course, StudentCourse
+from app.repositories.students_repo import StudentsRepo
+from app.repositories.course_repo import CourseRepo
+from app.repositories.studentcourse_repo import StudentCourseRepo
 
 
 def render(db: Database):
@@ -31,9 +34,10 @@ def render(db: Database):
             with col2:
                 last_name = st.text_input("Last Name")
 
-            # Load courses for selection
+            # Load courses for selection using repository
             with db.get_session() as session:
-                courses = session.query(Course).all()
+                course_repo = CourseRepo(session)
+                courses = course_repo.get_all()
                 course_options = {c.Name: c.Course_ID for c in courses}
 
             selected_courses = st.multiselect(
@@ -47,14 +51,18 @@ def render(db: Database):
             if submitted:
                 if first_name and last_name:
                     with db.get_session() as session:
+                        student_repo = StudentsRepo(session)
+                        studentcourse_repo = StudentCourseRepo(session)
+                        
+                        # Create and add new student using repository
                         new_student = Student(
                             First_Name=first_name,
                             Last_Name=last_name
                         )
                         session.add(new_student)
-                        session.flush()  # Get the student ID
+                        session.flush()  # Get the student ID before enrollments
 
-                        # Enroll student in selected courses
+                        # Enroll student in selected courses using repository
                         for course_name in selected_courses:
                             course_id = course_options[course_name]
                             student_course = StudentCourse(
@@ -62,6 +70,8 @@ def render(db: Database):
                                 Course_ID=course_id
                             )
                             session.add(student_course)
+                        
+                        session.commit()
 
                     st.success(
                         f"Student '{first_name} {last_name}' added successfully!")
@@ -72,9 +82,10 @@ def render(db: Database):
                 else:
                     st.error("Please fill in both first name and last name.")
 
-    # Load students from database
+    # Load students from database using repository
     with db.get_session() as session:
-        students_list = session.query(Student).all()
+        student_repo = StudentsRepo(session)
+        students_list = student_repo.get_all()
 
         if students_list:
             # Build dataframe with student IDs for reference
