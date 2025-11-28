@@ -1,3 +1,8 @@
+from app.models.models import Student, Course, Module, Attendance, AssignmentSubmission, Assignment, Survey
+from app.services.student_analytics_service import StudentAnalyticsService
+from app.views import students, modules, student
+from app.db.database import Database
+from app.auth.auth_service import AuthService
 import streamlit as st
 import streamlit_authenticator as stauth
 import yaml
@@ -12,11 +17,6 @@ PROJECT_ROOT = os.path.dirname(os.path.abspath(__file__))
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
-from app.auth.auth_service import AuthService
-from app.db.database import Database
-from app.views import students, courses, student
-from app.services.student_analytics_service import StudentAnalyticsService
-from app.models.models import Student, Course, Attendance, AssignmentSubmission, Assignment, Survey
 
 # Page Configuration
 st.set_page_config(
@@ -26,18 +26,24 @@ st.set_page_config(
 )
 
 # Initialize database
+
+
 @st.cache_resource
 def get_database():
     """Get cached Database instance."""
     return Database(Database.db_url)
 
+
 db = get_database()
 
 # Load Authentication Configuration
+
+
 @st.cache_resource
 def get_auth_service():
     """Get cached AuthService instance."""
     return AuthService()
+
 
 @st.cache_data
 def load_cookie_config():
@@ -47,10 +53,12 @@ def load_cookie_config():
         config = yaml.load(file, Loader=SafeLoader)
     return config
 
+
 @st.cache_data(ttl=300)  # Cache for 5 minutes
 def get_credentials(_auth_service):
     """Get cached credentials from database."""
     return _auth_service.build_credentials_config()
+
 
 # Initialize auth service and load configs
 auth_service = get_auth_service()
@@ -73,7 +81,8 @@ st.title("Student Wellbeing System")
 
 # Render login widget
 try:
-    authenticator.login(fields={'Form name': 'Login', 'Username': 'Email', 'Password': 'Password', 'Login': 'Login'})
+    authenticator.login(fields={
+                        'Form name': 'Login', 'Username': 'Email', 'Password': 'Password', 'Login': 'Login'})
 except Exception as e:
     st.error(f"Authentication error: {e}")
 
@@ -83,17 +92,17 @@ if st.session_state.get('authentication_status'):
     username = st.session_state.get('username')  # This is the email
     name = st.session_state.get('name')
     roles = st.session_state.get('roles', [])
-    
+
     # Get the user's role (first role in the list)
     user_role = roles[0] if roles else auth_service.get_user_role(username)
-    
+
     # Store role in session state for dashboard routing
     st.session_state['user_role'] = user_role
-    
+
     # Initialize session state for page navigation
     if "page" not in st.session_state:
         st.session_state.page = "Home"
-    
+
     # Sidebar with user info and logout
     with st.sidebar:
         st.write(f"**Logged in as:** {name}")
@@ -101,141 +110,153 @@ if st.session_state.get('authentication_status'):
         st.write(f"**Role:** {user_role}")
         st.divider()
         authenticator.logout('Logout', 'sidebar')
-        
+
         # Navigation
         st.header("Navigation")
-        page_options = ["Home", "Students", "Courses"]
-        
+        page_options = ["Home", "Students", "Modules"]
+
         # Handle Student detail page back button
         if st.session_state.page == "Student":
             if st.button("← Back to Students"):
                 st.session_state.page = "Students"
                 st.rerun()
-        
+
         # Navigation radio - always visible
         selected_page = st.radio(
-            "Go to", 
-            page_options, 
-            index=page_options.index(st.session_state.page) if st.session_state.page in page_options else 0,
+            "Go to",
+            page_options,
+            index=page_options.index(
+                st.session_state.page) if st.session_state.page in page_options else 0,
             key="page_navigation"
         )
-        
+
         # Update page state when selection changes
         if selected_page != st.session_state.page and st.session_state.page != "Student":
             st.session_state.page = selected_page
             st.rerun()
-    
+
     # Main content area - Display dashboard based on selected page
     page = st.session_state.page
-    
+
     if page == "Home":
         st.success(f"Welcome, {name}!")
         st.subheader("Cohort Analytics Dashboard")
-        
+
         with db.get_session() as session:
-            # Get all students and courses
+            # Get all students and modules
             all_students = session.query(Student).all()
-            all_courses = session.query(Course).all()
-            
+            all_modules = session.query(Module).all()
+
             if not all_students:
                 st.warning("No student data available.")
             else:
                 # Chart 1: Attendance vs Average Grade (Binned)
                 st.subheader("📊 Attendance vs Average Grade Across Cohort")
-                
+
                 chart_data = []
                 for student in all_students:
                     # Calculate overall attendance
                     attendance_records = session.query(Attendance).filter(
                         Attendance.Student_ID == student.Student_ID
                     ).all()
-                    
-                    total_attended = sum(a.SessionsAttended for a in attendance_records)
-                    
-                    # Get total sessions from all courses
+
+                    total_attended = sum(
+                        a.SessionsAttended for a in attendance_records)
+
+                    # Get total sessions from all modules
                     total_sessions = 0
-                    for course in all_courses:
+                    for module in all_modules:
                         total_sessions += StudentAnalyticsService.calculate_total_sessions(
-                            course.Weeks, course.SessionsPerWeek
+                            module.Weeks, module.SessionsPerWeek
                         )
-                    
+
                     attendance_pct = StudentAnalyticsService.calculate_attendance_percentage(
                         total_attended, total_sessions
                     )
-                    
+
                     # Calculate average grade across all assignments
                     all_assignments = session.query(Assignment).all()
                     assignment_ids = [a.Assignment_ID for a in all_assignments]
-                    
+
                     if assignment_ids:
                         submissions = session.query(AssignmentSubmission).filter(
                             AssignmentSubmission.Student_ID == student.Student_ID,
-                            AssignmentSubmission.Assignment_ID.in_(assignment_ids)
+                            AssignmentSubmission.Assignment_ID.in_(
+                                assignment_ids)
                         ).all()
-                        
+
                         grades = [s.GradePercentage for s in submissions]
-                        avg_grade = StudentAnalyticsService.calculate_average_grade(grades)
-                        
+                        avg_grade = StudentAnalyticsService.calculate_average_grade(
+                            grades)
+
                         if avg_grade is not None:
                             chart_data.append({
                                 'Student': f"{student.First_Name} {student.Last_Name}",
                                 'Attendance %': attendance_pct,
                                 'Average Grade': avg_grade
                             })
-                
+
                 if chart_data:
                     chart_df = pd.DataFrame(chart_data)
                     chart_df['Attendance Bin'] = chart_df['Attendance %'].apply(
                         StudentAnalyticsService.get_attendance_percentile_bin
                     )
-                    
-                    grouped = chart_df.groupby('Attendance Bin', observed=False)['Average Grade'].mean().reset_index()
-                    grouped['Average Grade'] = grouped['Average Grade'].fillna(0)
-                    
+
+                    grouped = chart_df.groupby('Attendance Bin', observed=False)[
+                        'Average Grade'].mean().reset_index()
+                    grouped['Average Grade'] = grouped['Average Grade'].fillna(
+                        0)
+
                     fig1 = px.bar(
                         grouped,
                         x='Attendance Bin',
                         y='Average Grade',
                         title='Average Grade by Attendance Percentile',
-                        labels={'Average Grade': 'Average Grade (%)', 'Attendance Bin': 'Attendance Range'}
+                        labels={
+                            'Average Grade': 'Average Grade (%)', 'Attendance Bin': 'Attendance Range'}
                     )
                     fig1.update_layout(xaxis_tickangle=-45)
                     st.plotly_chart(fig1, use_container_width=True)
                 else:
-                    st.info("No grade data available for attendance vs grade chart.")
-                
+                    st.info(
+                        "No grade data available for attendance vs grade chart.")
+
                 # Chart 2: Average Sleep vs Average Grade
                 st.subheader("😴 Average Sleep vs Average Grade")
-                
+
                 sleep_grade_data = []
                 for student in all_students:
                     surveys = session.query(Survey).filter(
                         Survey.Student_ID == student.Student_ID
                     ).all()
-                    
-                    sleep_hours = [s.AvgSleepHours for s in surveys if s.AvgSleepHours is not None]
-                    avg_sleep = StudentAnalyticsService.calculate_average_sleep(sleep_hours)
-                    
+
+                    sleep_hours = [
+                        s.AvgSleepHours for s in surveys if s.AvgSleepHours is not None]
+                    avg_sleep = StudentAnalyticsService.calculate_average_sleep(
+                        sleep_hours)
+
                     # Get average grade (reuse from above logic)
                     all_assignments = session.query(Assignment).all()
                     assignment_ids = [a.Assignment_ID for a in all_assignments]
-                    
+
                     if assignment_ids:
                         submissions = session.query(AssignmentSubmission).filter(
                             AssignmentSubmission.Student_ID == student.Student_ID,
-                            AssignmentSubmission.Assignment_ID.in_(assignment_ids)
+                            AssignmentSubmission.Assignment_ID.in_(
+                                assignment_ids)
                         ).all()
-                        
+
                         grades = [s.GradePercentage for s in submissions]
-                        avg_grade = StudentAnalyticsService.calculate_average_grade(grades)
-                        
+                        avg_grade = StudentAnalyticsService.calculate_average_grade(
+                            grades)
+
                         if avg_sleep is not None and avg_grade is not None:
                             sleep_grade_data.append({
                                 'Student': f"{student.First_Name} {student.Last_Name}",
                                 'Average Sleep (hours)': avg_sleep,
                                 'Average Grade': avg_grade
                             })
-                
+
                 if sleep_grade_data:
                     sleep_df = pd.DataFrame(sleep_grade_data)
                     fig2 = px.scatter(
@@ -243,35 +264,40 @@ if st.session_state.get('authentication_status'):
                         x='Average Sleep (hours)',
                         y='Average Grade',
                         title='Average Grade vs Sleep Hours',
-                        labels={'Average Grade': 'Average Grade (%)', 'Average Sleep (hours)': 'Avg Sleep (hours)'},
+                        labels={
+                            'Average Grade': 'Average Grade (%)', 'Average Sleep (hours)': 'Avg Sleep (hours)'},
                         hover_data=['Student']
                     )
                     st.plotly_chart(fig2, use_container_width=True)
                 else:
                     st.info("No sleep/grade data available.")
-                
+
                 # Chart 3: Average Stress vs Average Sleep
                 st.subheader("😰 Average Stress vs Average Sleep")
-                
+
                 stress_sleep_data = []
                 for student in all_students:
                     surveys = session.query(Survey).filter(
                         Survey.Student_ID == student.Student_ID
                     ).all()
-                    
-                    sleep_hours = [s.AvgSleepHours for s in surveys if s.AvgSleepHours is not None]
-                    stress_levels = [s.StressLevel for s in surveys if s.StressLevel is not None]
-                    
-                    avg_sleep = StudentAnalyticsService.calculate_average_sleep(sleep_hours)
-                    avg_stress = StudentAnalyticsService.calculate_average_stress(stress_levels)
-                    
+
+                    sleep_hours = [
+                        s.AvgSleepHours for s in surveys if s.AvgSleepHours is not None]
+                    stress_levels = [
+                        s.StressLevel for s in surveys if s.StressLevel is not None]
+
+                    avg_sleep = StudentAnalyticsService.calculate_average_sleep(
+                        sleep_hours)
+                    avg_stress = StudentAnalyticsService.calculate_average_stress(
+                        stress_levels)
+
                     if avg_sleep is not None and avg_stress is not None:
                         stress_sleep_data.append({
                             'Student': f"{student.First_Name} {student.Last_Name}",
                             'Average Sleep (hours)': avg_sleep,
                             'Average Stress Level': avg_stress
                         })
-                
+
                 if stress_sleep_data:
                     stress_df = pd.DataFrame(stress_sleep_data)
                     fig3 = px.scatter(
@@ -279,7 +305,8 @@ if st.session_state.get('authentication_status'):
                         x='Average Sleep (hours)',
                         y='Average Stress Level',
                         title='Stress Level vs Sleep Hours',
-                        labels={'Average Stress Level': 'Avg Stress (1-5)', 'Average Sleep (hours)': 'Avg Sleep (hours)'},
+                        labels={
+                            'Average Stress Level': 'Avg Stress (1-5)', 'Average Sleep (hours)': 'Avg Sleep (hours)'},
                         hover_data=['Student']
                     )
                     st.plotly_chart(fig3, use_container_width=True)
@@ -289,8 +316,8 @@ if st.session_state.get('authentication_status'):
     elif page == "Students":
         students.render(db)
 
-    elif page == "Courses":
-        courses.render(db)
+    elif page == "Modules":
+        modules.render(db)
 
     elif page == "Student":
         student.render(db, st.session_state.student_id)
@@ -302,7 +329,7 @@ elif st.session_state.get('authentication_status') is False:
 elif st.session_state.get('authentication_status') is None:
     # No login attempt yet
     st.warning('Please enter your email and password to login')
-    
+
     # Show available test credentials (remove in production)
     with st.expander("Test Credentials (Development Only)"):
         st.markdown("""

@@ -16,7 +16,7 @@ import streamlit as st
 import pandas as pd
 import plotly.express as px
 from app.db.database import Database
-from app.models.models import Student, StudentCourse, Survey, Attendance, AssignmentSubmission, Assignment, Course
+from app.models.models import Student, StudentCourse, Survey, Attendance, AssignmentSubmission, Assignment, Course, Module
 from app.services.student_analytics_service import StudentAnalyticsService
 
 
@@ -45,8 +45,8 @@ def render(db: Database, student_id: int):
 
         st.divider()
 
-        # Enrolled courses
-        st.subheader("Enrolled Courses")
+        # Enrolled courses and their modules
+        st.subheader("Enrolled Modules")
         student_courses = (
             session.query(StudentCourse, Course)
             .join(Course, StudentCourse.Course_ID == Course.Course_ID)
@@ -55,18 +55,27 @@ def render(db: Database, student_id: int):
         )
 
         if student_courses:
-            courses_data = pd.DataFrame([
-                {
-                    'Course': course.Name,
-                    'Weeks': course.Weeks,
-                    'Sessions/Week': course.SessionsPerWeek,
-                    'Enrolled': sc.TimeStampUTC_Create
-                }
-                for sc, course in student_courses
-            ])
-            st.dataframe(courses_data, width="stretch")
+            # Get modules for enrolled courses
+            enrolled_course_ids = [
+                course.Course_ID for sc, course in student_courses]
+            modules = session.query(Module).filter(
+                Module.Course_ID.in_(enrolled_course_ids)
+            ).all()
+
+            if modules:
+                modules_data = pd.DataFrame([
+                    {
+                        'Module': module.Name,
+                        'Weeks': module.Weeks,
+                        'Sessions/Week': module.SessionsPerWeek
+                    }
+                    for module in modules
+                ])
+                st.dataframe(modules_data, width="stretch")
+            else:
+                st.info("No modules found for enrolled courses.")
         else:
-            st.info("Not enrolled in any courses.")
+            st.info("Not enrolled in any modules.")
 
         st.divider()
 
@@ -91,73 +100,78 @@ def render(db: Database, student_id: int):
             st.dataframe(surveys_data, width="stretch")
         else:
             st.info("No survey data available.")
-        
+
         st.divider()
-        
+
         # Time-series visualizations
         st.subheader("📈 Student Trends Over Time")
-        
+
         if surveys:
             # Prepare time-series data
             time_series_data = []
-            
+
             # Get the earliest survey date to calculate week numbers
             earliest_date = min(s.Date for s in surveys)
-            
+
             # Track cumulative grade for carrying forward
             last_grade = None
-            
+
             for survey in surveys:
                 week_date = survey.Date
                 # Calculate week number based on days since earliest survey (1-indexed)
                 days_diff = (week_date - earliest_date).days
                 week_num = (days_diff // 7) + 1
-                
+
                 # Get attendance for THIS SPECIFIC WEEK across all courses
                 weekly_attendance = session.query(Attendance).filter(
                     Attendance.Student_ID == student_id,
                     Attendance.Week == week_num
                 ).all()
-                
+
                 # Calculate sessions attended this week
-                sessions_attended_this_week = sum(a.SessionsAttended for a in weekly_attendance)
-                
-                # Calculate sessions scheduled this week across enrolled courses using JOIN
-                enrolled_courses_with_details = session.query(StudentCourse, Course).join(
-                    Course, StudentCourse.Course_ID == Course.Course_ID
-                ).filter(
+                sessions_attended_this_week = sum(
+                    a.SessionsAttended for a in weekly_attendance)
+
+                # Calculate sessions scheduled this week across enrolled modules using JOIN
+                enrolled_courses = session.query(StudentCourse).filter(
                     StudentCourse.Student_ID == student_id
                 ).all()
-                
+                enrolled_course_ids = [sc.Course_ID for sc in enrolled_courses]
+
+                enrolled_modules = session.query(Module).filter(
+                    Module.Course_ID.in_(enrolled_course_ids)
+                ).all()
+
                 sessions_scheduled_this_week = 0
-                for sc, course in enrolled_courses_with_details:
-                    # Only count sessions if the course is active in this week
-                    if week_num <= course.Weeks:
-                        sessions_scheduled_this_week += course.SessionsPerWeek
-                
+                for module in enrolled_modules:
+                    # Only count sessions if the module is active in this week
+                    if week_num <= module.Weeks:
+                        sessions_scheduled_this_week += module.SessionsPerWeek
+
                 # Calculate weekly attendance percentage using service
                 attendance_pct = StudentAnalyticsService.calculate_weekly_attendance_percentage(
                     sessions_attended_this_week, sessions_scheduled_this_week
                 )
-                
+
                 # Get grades submitted UP TO this week (cumulative average)
                 # Calculate end of current week
                 week_end = earliest_date + pd.Timedelta(days=(week_num * 7))
-                
+
                 submissions_up_to_week = session.query(AssignmentSubmission).filter(
                     AssignmentSubmission.Student_ID == student_id,
                     AssignmentSubmission.SubmittedTime <= week_end
                 ).all()
-                
+
                 grades = [s.GradePercentage for s in submissions_up_to_week]
-                avg_grade = StudentAnalyticsService.calculate_cumulative_average_grade(grades)
-                
+                avg_grade = StudentAnalyticsService.calculate_cumulative_average_grade(
+                    grades)
+
                 # Carry forward last grade if no new submissions
                 if avg_grade is not None:
                     last_grade = avg_grade
                 else:
                     avg_grade = last_grade
-                
+
                 time_series_data.append({
                     'Date': week_date,
                     'Attendance %': attendance_pct,
@@ -165,18 +179,18 @@ def render(db: Database, student_id: int):
                     'Stress Level': survey.StressLevel if survey.StressLevel else 0,
                     'Sleep Hours': survey.AvgSleepHours if survey.AvgSleepHours else 0
                 })
-            
+
             ts_df = pd.DataFrame(time_series_data)
             ts_df = ts_df.sort_values('Date')
-            
+
             # Chart 1: Attendance over time
             col1, col2 = st.columns(2)
-            
+
             with col1:
                 # Split data into weeks with scheduled sessions vs weeks without
                 df_with_sessions = ts_df[ts_df['Attendance %'].notna()].copy()
                 df_no_sessions = ts_df[ts_df['Attendance %'].isna()].copy()
-                
+
                 fig1 = px.line(
                     df_with_sessions,
                     x='Date',
@@ -184,7 +198,7 @@ def render(db: Database, student_id: int):
                     title='Attendance % Over Time',
                     markers=True
                 )
-                
+
                 # Add green markers for weeks with no scheduled sessions
                 if not df_no_sessions.empty:
                     fig1.add_scatter(
@@ -195,13 +209,13 @@ def render(db: Database, student_id: int):
                         name='No sessions scheduled',
                         showlegend=True
                     )
-                
+
                 st.plotly_chart(fig1, use_container_width=True)
-            
+
             with col2:
                 # Chart 2: Grades over time (only show weeks with grades)
                 df_with_grades = ts_df[ts_df['Average Grade'].notna()].copy()
-                
+
                 fig2 = px.line(
                     df_with_grades,
                     x='Date',
@@ -210,10 +224,10 @@ def render(db: Database, student_id: int):
                     markers=True
                 )
                 st.plotly_chart(fig2, use_container_width=True)
-            
+
             # Chart 3: Stress over time
             col3, col4 = st.columns(2)
-            
+
             with col3:
                 fig3 = px.line(
                     ts_df,
@@ -223,7 +237,7 @@ def render(db: Database, student_id: int):
                     markers=True
                 )
                 st.plotly_chart(fig3, use_container_width=True)
-            
+
             with col4:
                 # Chart 4: Sleep over time
                 fig4 = px.line(

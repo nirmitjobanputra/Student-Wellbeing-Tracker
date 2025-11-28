@@ -1,12 +1,12 @@
 """
-Courses View - Display course information and enrolled students.
+Modules View - Display module information and enrolled students.
 This view allows users to:
-- Select a course from a dropdown list
-- View all students enrolled in the selected course
+- Select a module from a dropdown list
+- View all students enrolled in the selected module (via their course enrollment)
 - Click on a student to navigate to their detailed profile
 - Visualize the relationship between attendance and average grades for that student
 
-  Using a bar chart grouped by attendance percentile (0-10%, 10-20%, etc.) this view is ine
+  Using a bar chart grouped by attendance percentile (0-10%, 10-20%, etc.) this view is in
   essence at a student view what was the attendance percentile for a given period and how the 
   grades relate.
   
@@ -18,42 +18,46 @@ import streamlit as st
 import pandas as pd
 import plotly.express as px
 from app.db.database import Database
-from app.models.models import Course, StudentCourse, Student, Attendance, AssignmentSubmission, Assignment
+from app.models.models import Module, StudentCourse, Student, Attendance, AssignmentSubmission, Assignment
 from app.services.student_analytics_service import StudentAnalyticsService
 
 
 def render(db: Database):
-    """Render the Courses view."""
-    st.subheader("Courses")
+    """Render the Modules view."""
+    st.subheader("Modules")
 
-    # Load courses from database
+    # Load modules from database
     with db.get_session() as session:
-        courses = session.query(Course).all()
+        modules = session.query(Module).all()
 
-        if not courses:
-            st.warning("No courses found in the database.")
+        if not modules:
+            st.warning("No modules found in the database.")
             return
 
-        # Create dropdown for course selection
-        course_options = {c.Name: c.Course_ID for c in courses}
-        selected_course_name = st.selectbox(
-            "Select a Course",
-            options=list(course_options.keys()),
-            placeholder="Choose a course..."
+        # Create dropdown for module selection
+        module_options = {m.Name: m.Module_ID for m in modules}
+        selected_module_name = st.selectbox(
+            "Select a Module",
+            options=list(module_options.keys()),
+            placeholder="Choose a module..."
         )
 
-        if selected_course_name:
-            selected_course_id = course_options[selected_course_name]
+        if selected_module_name:
+            selected_module_id = module_options[selected_module_name]
 
-            # Get students enrolled in the selected course using JOIN
+            # Get the selected module to find its course
+            selected_module = session.query(Module).filter(
+                Module.Module_ID == selected_module_id).first()
+
+            # Get students enrolled in the module's course using JOIN
             student_courses = (
                 session.query(StudentCourse, Student)
                 .join(Student, StudentCourse.Student_ID == Student.Student_ID)
-                .filter(StudentCourse.Course_ID == selected_course_id)
+                .filter(StudentCourse.Course_ID == selected_module.Course_ID)
                 .all()
             )
 
-            st.subheader(f"Students in {selected_course_name}")
+            st.subheader(f"Students in {selected_module_name}")
 
             if student_courses:
                 # Build dataframe with student IDs for reference
@@ -91,17 +95,15 @@ def render(db: Database):
                 st.divider()
                 st.subheader("Attendance vs Average Grade")
 
-                # Get course details for sessions calculation
-                course = session.query(Course).filter(
-                    Course.Course_ID == selected_course_id).first()
+                # Get module details for sessions calculation
                 total_sessions = StudentAnalyticsService.calculate_total_sessions(
-                    course.Weeks, course.SessionsPerWeek)
+                    selected_module.Weeks, selected_module.SessionsPerWeek)
 
-                # Get assignments for this course
-                course_assignments = session.query(Assignment).filter(
-                    Assignment.Course_ID == selected_course_id
+                # Get assignments for this module
+                module_assignments = session.query(Assignment).filter(
+                    Assignment.Module_ID == selected_module_id
                 ).all()
-                assignment_ids = [a.Assignment_ID for a in course_assignments]
+                assignment_ids = [a.Assignment_ID for a in module_assignments]
 
                 # Calculate attendance percentage and average grade for each student
                 chart_data = []
@@ -110,7 +112,7 @@ def render(db: Database):
 
                     # Calculate attendance percentage using service
                     attendance_records = session.query(Attendance).filter(
-                        Attendance.Course_ID == selected_course_id,
+                        Attendance.Module_ID == selected_module_id,
                         Attendance.Student_ID == student_id
                     ).all()
 
@@ -167,7 +169,7 @@ def render(db: Database):
                     fig.update_layout(xaxis_tickangle=-45)
                     st.plotly_chart(fig, use_container_width=True)
                 else:
-                    st.info("No grade data available for this course.")
+                    st.info("No grade data available for this module.")
             else:
                 st.warning(
-                    f"No students are registered in {selected_course_name}.")
+                    f"No students are registered in {selected_module_name}.")

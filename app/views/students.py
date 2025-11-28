@@ -1,16 +1,16 @@
 """
-Students Lisst View - Manages and view all students in the system.
+Students List View - Manages and view all students in the system.
 
 This view provides a student management functionality:
 - Displays a searchable, sortable table of all students with their basic information
 - Add new students via a form
 - Enrolls new students in multiple courses during creation
-- Click on any student row to navigate to their detailed profile page veiw will depend
+- Click on any student row to navigate to their detailed profile page view will depend
 on permissions.
 
 The view acts as the main entry point for student management and provides
 quick access to individual student records through the nice looking table.
-CRUD operations use the repository for seperation ie no direct access from students.py.
+CRUD operations use the repository for separation ie no direct access from students.py.
 """
 
 import streamlit as st
@@ -53,7 +53,7 @@ def render(db: Database):
                     with db.get_session() as session:
                         student_repo = StudentsRepo(session)
                         studentcourse_repo = StudentCourseRepo(session)
-                        
+
                         # Create and add new student using repository
                         new_student = Student(
                             First_Name=first_name,
@@ -70,7 +70,7 @@ def render(db: Database):
                                 Course_ID=course_id
                             )
                             session.add(student_course)
-                        
+
                         session.commit()
 
                     st.success(
