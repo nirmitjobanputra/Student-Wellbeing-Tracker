@@ -48,7 +48,8 @@ def render(db: Database, student_id: int):
         # Enrolled courses
         st.subheader("Enrolled Courses")
         student_courses = (
-            session.query(StudentCourse)
+            session.query(StudentCourse, Course)
+            .join(Course, StudentCourse.Course_ID == Course.Course_ID)
             .filter(StudentCourse.Student_ID == student_id)
             .all()
         )
@@ -56,12 +57,12 @@ def render(db: Database, student_id: int):
         if student_courses:
             courses_data = pd.DataFrame([
                 {
-                    'Course': sc.course.Name,
-                    'Weeks': sc.course.Weeks,
-                    'Sessions/Week': sc.course.SessionsPerWeek,
+                    'Course': course.Name,
+                    'Weeks': course.Weeks,
+                    'Sessions/Week': course.SessionsPerWeek,
                     'Enrolled': sc.TimeStampUTC_Create
                 }
-                for sc in student_courses
+                for sc, course in student_courses
             ])
             st.dataframe(courses_data, width="stretch")
         else:
@@ -121,18 +122,17 @@ def render(db: Database, student_id: int):
                 # Calculate sessions attended this week
                 sessions_attended_this_week = sum(a.SessionsAttended for a in weekly_attendance)
                 
-                # Calculate sessions scheduled this week across enrolled courses
-                enrolled_courses = session.query(StudentCourse).filter(
+                # Calculate sessions scheduled this week across enrolled courses using JOIN
+                enrolled_courses_with_details = session.query(StudentCourse, Course).join(
+                    Course, StudentCourse.Course_ID == Course.Course_ID
+                ).filter(
                     StudentCourse.Student_ID == student_id
                 ).all()
                 
                 sessions_scheduled_this_week = 0
-                for sc in enrolled_courses:
-                    course = session.query(Course).filter(
-                        Course.Course_ID == sc.Course_ID
-                    ).first()
+                for sc, course in enrolled_courses_with_details:
                     # Only count sessions if the course is active in this week
-                    if course and week_num <= course.Weeks:
+                    if week_num <= course.Weeks:
                         sessions_scheduled_this_week += course.SessionsPerWeek
                 
                 # Calculate weekly attendance percentage using service

@@ -1,15 +1,17 @@
 """
 Courses View - Display course information and enrolled students.
-
 This view allows users to:
 - Select a course from a dropdown list
 - View all students enrolled in the selected course
 - Click on a student to navigate to their detailed profile
-- Visualize the relationship between attendance and average grades
-  using a bar chart grouped by attendance percentile (0-10%, 10-20%, etc.)
+- Visualize the relationship between attendance and average grades for that student
 
+  Using a bar chart grouped by attendance percentile (0-10%, 10-20%, etc.) this view is ine
+  essence at a student view what was the attendance percentile for a given period and how the 
+  grades relate.
+  
 All business logic (attendance calculation, grade averaging, binning) is handled
-by StudentAnalyticsService to maintain separation of concerns and testability.
+by StudentAnalyticsService.
 """
 
 import streamlit as st
@@ -43,9 +45,10 @@ def render(db: Database):
         if selected_course_name:
             selected_course_id = course_options[selected_course_name]
 
-            # Get students enrolled in the selected course
+            # Get students enrolled in the selected course using JOIN
             student_courses = (
-                session.query(StudentCourse)
+                session.query(StudentCourse, Student)
+                .join(Student, StudentCourse.Student_ID == Student.Student_ID)
                 .filter(StudentCourse.Course_ID == selected_course_id)
                 .all()
             )
@@ -56,12 +59,12 @@ def render(db: Database):
                 # Build dataframe with student IDs for reference
                 students_data = pd.DataFrame([
                     {
-                        'ID': sc.student.Student_ID,
-                        'First Name': sc.student.First_Name,
-                        'Last Name': sc.student.Last_Name,
+                        'ID': student.Student_ID,
+                        'First Name': student.First_Name,
+                        'Last Name': student.Last_Name,
                         'Enrolled': sc.TimeStampUTC_Create
                     }
-                    for sc in student_courses
+                    for sc, student in student_courses
                 ])
 
                 # Display table with row selection
@@ -102,8 +105,8 @@ def render(db: Database):
 
                 # Calculate attendance percentage and average grade for each student
                 chart_data = []
-                for sc in student_courses:
-                    student_id = sc.student.Student_ID
+                for sc, student in student_courses:
+                    student_id = student.Student_ID
 
                     # Calculate attendance percentage using service
                     attendance_records = session.query(Attendance).filter(
@@ -132,7 +135,7 @@ def render(db: Database):
 
                     if avg_grade is not None:
                         chart_data.append({
-                            'Student': f"{sc.student.First_Name} {sc.student.Last_Name}",
+                            'Student': f"{student.First_Name} {student.Last_Name}",
                             'Attendance %': attendance_pct,
                             'Average Grade': avg_grade
                         })
