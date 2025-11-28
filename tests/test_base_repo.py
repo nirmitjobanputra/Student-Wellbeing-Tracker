@@ -15,8 +15,8 @@ sys.path.append(root_dir)
 sys.path.append(os.path.join(root_dir, 'app'))
 
 # Import app modules AFTER modifying sys.path
-from models.models import Base, Assignment, Course, User, Role
-from repositories.assignment_repo import AssignmentRepo
+from app.models.models import Base, Assignment, Course, User, Role
+from app.repositories.assignment_repo import AssignmentRepo
 
 @pytest.fixture
 def db_session():

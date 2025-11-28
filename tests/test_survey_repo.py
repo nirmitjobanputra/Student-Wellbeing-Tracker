@@ -12,8 +12,8 @@ sys.path.append(root_dir)
 # Add app directory to path to import models (avoiding app.py conflict)
 sys.path.append(os.path.join(root_dir, 'app'))
 
-from models.models import Base, Survey
-from repositories.survey_repo import SurveyRepo
+from app.models.models import Base, Survey
+from app.repositories.survey_repo import SurveyRepo
 
 @pytest.fixture
 def test_db_session():

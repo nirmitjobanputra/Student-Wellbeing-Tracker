@@ -1,7 +1,7 @@
 from repositories.base_repo import BaseRepository
 from sqlalchemy.orm import Session
 from sqlalchemy import desc, select
-from models.models import Survey
+from app.models.models import Survey
 
 
 class SurveyRepo(BaseRepository):
