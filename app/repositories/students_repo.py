@@ -58,16 +58,7 @@ def update_student(session, student_id:int,first_name:str, last_name:str)->Optio
     session.commit()
     session.refresh(student_up)
     return student_up.Student_ID
-#====================================================================================================================================
-#Then, define the delete function
-def delete_student(session, student_id:int)->bool:
-    #Verify whether id in the table or not
-    student_del = read_student(session, student_id)
-    if student_del is None:
-        return False
-    session.delete(student_del)
-    session.commit()
-    return True
+
 #====================================================================================================================================
 #Finally, we list all the students in the table
 def list_student(session)->list:

@@ -94,27 +94,6 @@ def test_update_nonexist_student(db_session):
                                                '1st',
                                                '2nd')
     assert update_non_exist is None
-#====================================================================================================================================
-#Test deleting the pointed student
-def test_delete_student(db_session):
-    new_id_delete=CRUD_Student.create_student(db_session,
-                                              'DeleteFirst',
-                                              'DeleteLast')
-    #Test whether created successfully
-    student=CRUD_Student.read_student(db_session, new_id_delete)
-    assert student is not None
-
-    delete_student=CRUD_Student.delete_student(db_session,new_id_delete)
-    assert delete_student is True
-    #Read the deleted from database and see whether exists or not
-    read_delete_student=CRUD_Student.read_student(db_session, new_id_delete)
-    assert read_delete_student is None
-    
-#====================================================================================================================================
-#Test failing on deleting nonexist student
-def test_delete_nonexist_student(db_session):
-    delete_nonexist_student=CRUD_Student.delete_student(db_session,99999)
-    assert delete_nonexist_student is False
 
     
 
