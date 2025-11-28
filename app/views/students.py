@@ -1,5 +1,5 @@
 """
-Students List View - Manage and view all students in the system.
+Students Lisst View - Manages and view all students in the system.
 
 This view provides a student management functionality:
 - Displays a searchable, sortable table of all students with their basic information
@@ -9,8 +9,8 @@ This view provides a student management functionality:
 on permissions.
 
 The view acts as the main entry point for student management and provides
-quick access to individual student records through interactive table selection.
-CRUD operations use the repository pattern for clean separation of concerns.
+quick access to individual student records through the nice looking table.
+CRUD operations use the repository for seperation ie no direct access from students.py.
 """
 
 import streamlit as st
