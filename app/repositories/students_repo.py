@@ -3,9 +3,10 @@ from sqlalchemy.orm import Session
 from sqlalchemy import select
 from app.models.models import Course, Student, StudentCourse
 
+
 class StudentsRepo(BaseRepository):
     def __init__(self, session: Session):
-        super().__init__(session)
+        super().__init__(session, Student)
 
     def get_student_full_name_and_coursename_by_id(self, student_id: int) -> Student:
         stmt = (

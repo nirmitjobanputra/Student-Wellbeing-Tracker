@@ -11,7 +11,7 @@ sys.path.append(root_dir)
 # Add app directory to path to import models (avoiding app.py conflict)
 sys.path.append(os.path.join(root_dir, 'app'))
 
-from app.models.models import Base, Student, StudentCourse, Course
+from app.models.models import Base, Student, User, StudentCourse, Course
 from app.repositories.students_repo import StudentsRepo
 
 
