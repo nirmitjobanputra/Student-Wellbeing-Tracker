@@ -1,9 +1,10 @@
-from base_repo import BaseRepository
+from repositories.base_repo import BaseRepository
 from sqlalchemy.orm import Session
 from sqlalchemy import select
 from app.models.models import Attendance
 
 
-class AttendenceRepo(BaseRepository):
+class AttendanceRepo(BaseRepository):
     def __init__(self, session: Session):
         super().__init__(session, Attendance)
+

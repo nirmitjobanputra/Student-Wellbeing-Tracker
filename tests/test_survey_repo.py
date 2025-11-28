@@ -27,7 +27,7 @@ def test_db_session():
     session.close()
 
 # ============================================================================
-def test_get_all_survey_info_by_student_id(test_db_session):
+def test_get_survey_info_within_latest_3_weeks(test_db_session):
     # Arrange: prepare test data
     s1 = Survey(Survey_ID=1, Student_ID=1, Date=datetime.datetime(2023, 1, 1), StressLevel=4, AvgSleepHours=6)
     s2 = Survey(Survey_ID=2, Student_ID=1, Date=datetime.datetime(2023, 1, 2), StressLevel=5, AvgSleepHours=7)
@@ -38,7 +38,7 @@ def test_get_all_survey_info_by_student_id(test_db_session):
     test_db_session.commit()
     repo = SurveyRepo(test_db_session)
     # Act
-    result = repo.get_all_survey_info_by_student_id(1)
+    result = repo.get_survey_info_within_latest_3_weeks()
 
     # Assert
     # Verify that only the 3 most recent surveys are returned
@@ -57,7 +57,7 @@ def test_get_survey_less_than_three(test_db_session):
     test_db_session.commit()
     repo = SurveyRepo(test_db_session)
     # Act
-    result = repo.get_all_survey_info_by_student_id(1)
+    result = repo.get_survey_info_within_latest_3_weeks()
 
     # Assert
     # Verify that only the 3 most recent surveys are returned
@@ -68,19 +68,8 @@ def test_get_survey_less_than_three(test_db_session):
 # Test for no survey data
 def test_get_survey_no_data(test_db_session):
     repo = SurveyRepo(test_db_session)
-    result = repo.get_all_survey_info_by_student_id(-1)
+    result = repo.get_survey_info_within_latest_3_weeks()
     assert result == []
 
-# ============================================================================
-# Test for zero student ID
-def test_get_survey_filter_by_student_id(test_db_session):
-    s1 = Survey(Survey_ID=1, Student_ID=1, Date=datetime.datetime(2023, 1, 1), StressLevel=4, AvgSleepHours=6)
-    s2 = Survey(Survey_ID=2, Student_ID=2, Date=datetime.datetime(2023, 1, 2), StressLevel=5, AvgSleepHours=7)
 
-    test_db_session.add_all([s1, s2])
-    test_db_session.commit()
-
-    repo = SurveyRepo(test_db_session)
-    result = repo.get_all_survey_info_by_student_id(1)
-    assert len(result) == 1
     

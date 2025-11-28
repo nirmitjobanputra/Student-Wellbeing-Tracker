@@ -108,6 +108,37 @@ if st.session_state.get('authentication_status'):
     
     st.write("*Dashboard content will be implemented here based on your role.*")
 
+    st.subheader("Alert list: Students should be more aware of")
+
+    # ---------- 列标题 ----------
+    col1, col2, col3, col4, col5 = st.columns([1, 1, 1, 1, 2])  # 👉 最后一列拉宽
+
+    col1.write("No.")
+    col2.write("Student ID")
+    col3.write("Student Name")
+    col4.write("Module Name")
+    col5.write("Reason")
+
+
+    # ---------- 数据行展示 ----------
+    # items = service.get_items()
+    items =  [
+                {"id": 1, "name": "苹果", "price": 5.8, "stock": 100, "desc": "新鲜苹果"},
+                {"id": 2, "name": "香蕉", "price": 4.2, "stock": 80, "desc": "进口香蕉"},
+            ]
+
+    for i in range(len(items)):
+        c1, c2, c3, c4, c5 = st.columns([1, 1, 1, 1, 2])
+
+        c1.write(i+1)
+        c2.write(items[i]["name"])
+        c3.write(items[i]["price"])
+        c4.write(items[i]["stock"])
+
+        # 最后一列可以放描述 + 操作按钮
+        with c5:
+            st.write(items[i]["desc"])
+
 elif st.session_state.get('authentication_status') is False:
     # Failed login attempt
     st.error('Email or password is incorrect')
