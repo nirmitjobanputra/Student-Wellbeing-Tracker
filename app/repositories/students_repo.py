@@ -1,7 +1,7 @@
 from app.repositories.base_repo import BaseRepository
 from sqlalchemy.orm import Session
 from sqlalchemy import select
-from models.models import Student
+from app.models.models import Student
 from typing import List, Optional
 
 #====================================================================================================================================
@@ -10,7 +10,6 @@ Max_Name_length=30
 
 class StudentsRepo(BaseRepository):
     def __init__(self, session: Session):
-        self.model=Student
         super().__init__(session, Student)
         
     # For student, authorization is not necessary, any role is allowed to do CRUD
