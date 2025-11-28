@@ -31,15 +31,15 @@ CREATE TABLE IF NOT EXISTS [User] (
 
 CREATE UNIQUE INDEX IF NOT EXISTS [IX_User_Email] ON [User] ([Email]);
 
-CREATE TABLE IF NOT EXISTS Module (
-    Module_ID INTEGER PRIMARY KEY,
+CREATE TABLE IF NOT EXISTS Course (
+    Course_ID INTEGER PRIMARY KEY,
     User_ID INTEGER NOT NULL,
     Name TEXT NOT NULL,
     TimeStampUTC_Create DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     TimeStampUTC_Amend DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    Module_UID TEXT NOT NULL DEFAULT (lower(hex(randomblob(16)))),
-    CONSTRAINT FK_Module_User FOREIGN KEY (User_ID) REFERENCES [User](User_ID),
-    CONSTRAINT UQ_Module_Name UNIQUE (Name)
+    Course_UID TEXT NOT NULL DEFAULT (lower(hex(randomblob(16)))),
+    CONSTRAINT FK_Course_User FOREIGN KEY (User_ID) REFERENCES [User](User_ID),
+    CONSTRAINT UQ_Course_Name UNIQUE (Name)
 );
 
 CREATE TABLE IF NOT EXISTS Module (
@@ -66,15 +66,15 @@ CREATE TABLE IF NOT EXISTS Assignment (
     CONSTRAINT FK_Assignment_Module FOREIGN KEY (Module_ID) REFERENCES Module(Module_ID)
 );
 
-CREATE TABLE IF NOT EXISTS StudentModule (
-    StudentModule_ID INTEGER PRIMARY KEY,
-    Module_ID INTEGER NOT NULL,
+CREATE TABLE IF NOT EXISTS StudentCourse (
+    StudentCourse_ID INTEGER PRIMARY KEY,
+    Course_ID INTEGER NOT NULL,
     Student_ID INTEGER NOT NULL,
     TimeStampUTC_Create DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     TimeStampUTC_Amend DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    StudentModule_UID TEXT NOT NULL DEFAULT (lower(hex(randomblob(16)))),
-    CONSTRAINT FK_StudentModule_Module FOREIGN KEY (Module_ID) REFERENCES Module(Module_ID),
-    CONSTRAINT FK_StudentModule_Student FOREIGN KEY (Student_ID) REFERENCES Student(Student_ID)
+    StudentCourse_UID TEXT NOT NULL DEFAULT (lower(hex(randomblob(16)))),
+    CONSTRAINT FK_StudentCourse_Course FOREIGN KEY (Course_ID) REFERENCES Course(Course_ID),
+    CONSTRAINT FK_StudentCourse_Student FOREIGN KEY (Student_ID) REFERENCES Student(Student_ID)
 );
 
 CREATE TABLE IF NOT EXISTS Survey (
