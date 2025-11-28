@@ -10,7 +10,7 @@ app_dir = os.path.join(root_dir, 'app')
 if app_dir not in sys.path:
     sys.path.append(app_dir)
 
-from models.models import Base, Student
+from app.models.models import Base, Student
 
 from app.repositories import students_repo as CRUD_Student
 
