@@ -51,14 +51,27 @@ class Course(Base):
     Course_ID = Column(Integer, primary_key=True)
     User_ID = Column(Integer, ForeignKey('User.User_ID'), nullable=False)
     Name = Column(String(50), nullable=False, unique=True)
-    Weeks = Column(Integer, nullable=False)
-    SessionsPerWeek = Column(Integer, nullable=False)
     TimeStampUTC_Create = Column(DateTime, nullable=False, default=func.now())
     TimeStampUTC_Amend = Column(
         DateTime, nullable=False, default=func.now(), onupdate=func.now())
     Course_UID = Column(String(36), nullable=False, default=generate_uuid)
 
     user = relationship("User")
+
+
+class Module(Base):
+    __tablename__ = 'Module'
+    Module_ID = Column(Integer, primary_key=True)
+    Course_ID = Column(Integer, ForeignKey('Course.Course_ID'), nullable=False)
+    Name = Column(String(50), nullable=False, unique=True)
+    Weeks = Column(Integer, nullable=False)
+    SessionsPerWeek = Column(Integer, nullable=False)
+    TimeStampUTC_Create = Column(DateTime, nullable=False, default=func.now())
+    TimeStampUTC_Amend = Column(
+        DateTime, nullable=False, default=func.now(), onupdate=func.now())
+    Module_UID = Column(String(36), nullable=False, default=generate_uuid)
+
+    course = relationship("Course")
 
 
 class StudentCourse(Base):
@@ -115,7 +128,7 @@ class AssignmentSubmission(Base):
 class Attendance(Base):
     __tablename__ = 'Attendance'
     Attendance_ID = Column(Integer, primary_key=True)
-    Course_ID = Column(Integer, ForeignKey('Course.Course_ID'), nullable=False)
+    Module_ID = Column(Integer, ForeignKey('Module.Module_ID'), nullable=False)
     Student_ID = Column(Integer, ForeignKey(
         'Student.Student_ID'), nullable=False)
     Week = Column(Integer, nullable=False)
@@ -125,14 +138,14 @@ class Attendance(Base):
         DateTime, nullable=False, default=func.now(), onupdate=func.now())
     Attendance_UID = Column(String(36), nullable=False, default=generate_uuid)
 
-    course = relationship("Course")
+    module = relationship("Module")
     student = relationship("Student")
 
 
 class Assignment(Base):
     __tablename__ = 'Assignment'
     Assignment_ID = Column(Integer, primary_key=True)
-    Course_ID = Column(Integer, ForeignKey('Course.Course_ID'), nullable=False)
+    Module_ID = Column(Integer, ForeignKey('Module.Module_ID'), nullable=False)
     Name = Column(String(50), nullable=False)
     Deadline = Column(DateTime, nullable=False)
     TimeStampUTC_Create = Column(DateTime, nullable=False, default=func.now())
@@ -140,4 +153,4 @@ class Assignment(Base):
         DateTime, nullable=False, default=func.now(), onupdate=func.now())
     Assignment_UID = Column(String(36), nullable=False, default=generate_uuid)
 
-    course = relationship("Course")
+    module = relationship("Module")

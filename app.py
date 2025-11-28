@@ -12,18 +12,15 @@ if PROJECT_ROOT not in sys.path:
 
 from app.auth.auth_service import AuthService
 
-# =============================================================================
+
 # Page Configuration
-# =============================================================================
 st.set_page_config(
     page_title="Student Wellbeing System",
     page_icon=None,
     layout="wide"
 )
 
-# =============================================================================
 # Load Authentication Configuration
-# =============================================================================
 @st.cache_resource
 def get_auth_service():
     """Get cached AuthService instance."""
@@ -44,9 +41,7 @@ cookie_config = load_cookie_config()
 # Build credentials from database
 credentials = auth_service.build_credentials_config()
 
-# =============================================================================
 # Create Authenticator
-# =============================================================================
 authenticator = stauth.Authenticate(
     credentials,
     cookie_config['cookie']['name'],
@@ -55,9 +50,7 @@ authenticator = stauth.Authenticate(
     auto_hash=False  # Passwords are already hashed with bcrypt in the database
 )
 
-# =============================================================================
 # Login UI
-# =============================================================================
 st.title("Student Wellbeing System")
 
 # Render login widget
@@ -66,9 +59,7 @@ try:
 except Exception as e:
     st.error(f"Authentication error: {e}")
 
-# =============================================================================
 # Handle Authentication Status
-# =============================================================================
 if st.session_state.get('authentication_status'):
     # User is authenticated
     username = st.session_state.get('username')  # This is the email
@@ -100,7 +91,7 @@ if st.session_state.get('authentication_status'):
     to route you to your personalised dashboard.
     """)
     
-    # Placeholder content based on role (for dashboard developers to replace)
+    # Placeholder content based on role (Nirmit to replace)
     st.divider()
     st.subheader("Dashboard Area")
     
@@ -125,7 +116,7 @@ elif st.session_state.get('authentication_status') is None:
     # No login attempt yet
     st.warning('Please enter your email and password to login')
     
-    # Show available test credentials (remove in production!)
+    # Show available test credentials (remove in production)
     with st.expander("Test Credentials (Development Only)"):
         st.markdown("""
         | Email | Password | Role |
