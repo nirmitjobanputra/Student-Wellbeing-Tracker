@@ -1,43 +1,120 @@
+from repositories.assignmentsubmission_repo import AssignmentSubmissionRepo
 from repositories.students_repo import StudentsRepo
 from repositories.studentcourse_repo import StudentCourseRepo
 from repositories.survey_repo import SurveyRepo
+from repositories.attendance_repo import AttendanceRepo
 from app.models.models import StudentCourse
 from sqlalchemy.orm import Session
 
 
 class AlertListService:
 
+    AllStudentCourses = []
+    Alertlist = []
+
     def __init__(self, session: Session):
         self.session = session
         self.students_repo = StudentsRepo(session)
         self.survey_repo = SurveyRepo(session)
         self.studentcourse_repo = StudentCourseRepo(session)
+        self.attendance_repo = AttendanceRepo(session)
+        self.get_all_studentcourses()
 
     def get_alert_list(self):
         # Example logic to get alert list based on students and surveys
-        AllStudents = self.studentcourse_repo.get_all()
-        alert_list = []
-        for student in AllStudents:
+        self.add_students_in_high_stresslevel_and_low_sleep_to_alertlist()
+        self.add_students_in_low_attendance()
+        self.add_students_in_low_grade()
+        return self.Alertlist
+
+    def get_all_studentcourses(self):
+        self.AllStudentCourses = self.studentcourse_repo.get_all()
+        return self.AllStudentCourses
+
+    def add_students_in_high_stresslevel_and_low_sleep_to_alertlist(self):
+        for student in self.AllStudentCourses:
+            # Find recent 3 weeks survey data for each student
             recent_surveys = self.survey_repo.get_survey_info_within_latest_3_weeks(student.Student_ID)
+            Average_Sleep_Hours_Count = []
             Stess_Level_Flag = False
             Average_Sleep_Hours_Flag = False
-            SH_less_than_6_count = 0
-            SH_less_than
-            for survey in recent_surveys:
-                if survey.Stress_Level >= 4:
+            for i in range(len(recent_surveys)):
+                survey = recent_surveys[i]
+                if i == 0 and survey.Stress_Level >= 4:
                     Stess_Level_Flag = True
-                
-                
-                ''''if survey.Needs_Attention:
-                    student_info = self.students_repo.get_student_full_name_and_coursename_by_id(student.Student_ID)
-                    alert_list.append({
-                        "Student_ID": student.Student_ID,
-                        "First_Name": student_info.First_Name,
-                        "Last_Name": student_info.Last_Name,
-                        "Course_Name": student_info.Course_Name,
-                        "Stress_Level": survey.Stress_Level
-                        "Average_Sleep_Hours": survey.Average_Sleep_Hours
-                    })''''
-        
+                if survey.Average_Sleep_Hours < 6:
+                    Average_Sleep_Hours_Count.append(survey.Average_Sleep_Hours)
+            
+            if len(Average_Sleep_Hours_Count) >= 3:
+                if Average_Sleep_Hours_Count[-1] < 6 and Average_Sleep_Hours_Count[-2] < 6:
+                    if Average_Sleep_Hours_Count[0] <= 4:
+                        Average_Sleep_Hours_Flag = True
 
-        
+            if Stess_Level_Flag or Average_Sleep_Hours_Flag:
+                student_info = self.students_repo.get_student_full_name_and_coursename_by_id(student.Student_ID)
+                self.Alertlist.append({
+                    "Student_ID": student.Student_ID,
+                    "First_Name": student_info.First_Name,
+                    "Last_Name": student_info.Last_Name,
+                    "Course_Name": student_info.Course_Name,
+                    "Stress_Flag": Stess_Level_Flag,
+                    "Sleep_Flag": Average_Sleep_Hours_Flag,
+                    "Stress_Level": recent_surveys[0].Stress_Level if recent_surveys else None
+                })
+
+    def add_students_in_low_attendance(self):
+        # get all students' attendance data
+        AllAttendanceData = self.attendance_repo.get_all_attendance_data_join_module()
+        for attendance in AllAttendanceData:
+            Module_ID = attendance.Module_ID
+            Student_ID = attendance.Student_ID
+            Attended_Count = attendance.SessionsCount
+            Max_Week = attendance.MaxWeek
+            Sessions_Per_Week = attendance.SessionsPerWeek
+
+            Attendance_Rate = Attended_Count / (Max_Week * Sessions_Per_Week)
+            if Attendance_Rate < 0.75:
+                if any(alert['Student_ID'] == Student_ID for alert in self.Alertlist):
+                    continue  # Skip if already in alert list
+                # get student info
+                student_info = self.students_repo.get_student_full_name_and_coursename_by_id(Student_ID)
+                self.Alertlist.append({
+                    "Student_ID": Student_ID,
+                    "First_Name": student_info.First_Name,
+                    "Last_Name": student_info.Last_Name,
+                    "Course_Name": student_info.Course_Name,
+                    "Attendance_Rate": Attendance_Rate
+                })
+
+    def add_students_in_low_grade(self):
+        # get all students' assignment submission data
+        assignment_repo = AssignmentSubmissionRepo(self.session)
+        AllLowGradeData = assignment_repo.get_all_students_grade_under_50()
+        for record in AllLowGradeData:
+            if record.GradePercentage < 50:
+                if any(alert['Student_ID'] == record.Student_ID for alert in self.Alertlist):
+                    continue  # Skip if already in alert list
+                student_info = self.students_repo.get_student_full_name_and_coursename_by_id(record.Student_ID)
+                self.Alertlist.append({
+                    "Student_ID": record.Student_ID,
+                    "First_Name": student_info.First_Name,
+                    "Last_Name": student_info.Last_Name,
+                    "Course_Name": student_info.Course_Name,
+                    "GradePercentage": record.GradePercentage
+                })
+
+    def generate_alert_report(self):
+        # Generate a report based on the Alertlist
+        report = []
+        for alert in self.Alertlist:
+            report_entry = f"Student ID: {alert['Student_ID']}, Name: {alert['First_Name'] + ' ' + alert['Last_Name']}, Course: {alert['Course_Name']}"
+            if 'Stress_Flag' in alert and alert['Stress_Flag']:
+                report_entry += f", High Stress Level: {alert['Stress_Level']}"
+            if 'Sleep_Flag' in alert and alert['Sleep_Flag']:
+                report_entry += ", Low Average Sleep Hours"
+            if 'Attendance_Rate' in alert:
+                report_entry += f", Low Attendance Rate: {alert['Attendance_Rate']:.2%}"
+            if 'GradePercentage' in alert:
+                report_entry += f", Low Grade Percentage: {alert['GradePercentage']:.2f}%"
+            report.append(report_entry)
+        return report
