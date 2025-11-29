@@ -43,6 +43,6 @@ def test_get_attendance_count_by_student_id(test_db_session):
     # Assert
     # Verify that Module_ID, Total Sessions, max Week are correct
     assert result is not None
-    assert result[0] == 1  # M_ID
-    assert result[1] == 2  # Total Sessions
-    assert result[2] == 4  # max Week
+    assert result[0] == 1  # Module_ID
+    assert result[1] == 2  # SessionsCount
+    assert result[2] == 4  # MaxWeek
