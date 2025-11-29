@@ -4,10 +4,11 @@ from sqlalchemy import select
 from app.models.models import Survey
 from typing import List, Optional
 
-#++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-# Catch the user's role will be finished after the streamlit finished.+++
-#                                                                     +++
-#++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+# Catch the user's role will be finished after the streamlit finished.
+
+
+
 
 #Announce the authorization of roles first.
 CRUD_Allowed_Role=['Admin']
