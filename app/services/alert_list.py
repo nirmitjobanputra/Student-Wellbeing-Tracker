@@ -9,8 +9,7 @@ from sqlalchemy.orm import Session
 
 class AlertListService:
 
-    AllStudentCourses = []
-    Alertlist = []
+    
 
     def __init__(self, session: Session):
         self.session = session
@@ -18,6 +17,10 @@ class AlertListService:
         self.survey_repo = SurveyRepo(session)
         self.studentcourse_repo = StudentCourseRepo(session)
         self.attendance_repo = AttendanceRepo(session)
+
+        self.AllStudentCourses = []
+        self.Alertlist = []
+
         self.get_all_studentcourses()
 
     def get_alert_list(self):
@@ -123,9 +126,9 @@ class AlertListService:
         for alert in self.Alertlist:
             report_entry = f""
             if 'Stress_Flag' in alert and alert['Stress_Flag']:
-                report_entry += f"High Stress Level: {alert.get('Stress_Level')}"
+                report_entry += f"High Stress Level: {alert.get('Stress_Level')}\n"
             if 'Sleep_Flag' in alert and alert['Sleep_Flag']:
-                report_entry += "Low Average Sleep Hours"
+                report_entry += "Low Average Sleep Hours\n"
             if 'Attendance_Rate' in alert:
                 report_entry += f"Low Attendance Rate: {alert['Attendance_Rate']:.2%}"
             if 'GradePercentage' in alert:

@@ -4,6 +4,7 @@ import yaml
 from yaml.loader import SafeLoader
 import sys
 import os
+import math
 from app.services.alert_list import AlertListService
 from app.db.database import Database
 
@@ -128,20 +129,55 @@ if st.session_state.get('authentication_status'):
     db_url = f"sqlite:///{db_path}"
     db = Database(db_url)
     session = db.Session()
-    alertlist = AlertListService(session)
-    studentslist = alertlist.get_alert_list()
-    items = alertlist.generate_alert_report()
-    # Use structured student dicts for columns and the generated report string as the Reason
-    for i in range(len(studentslist)):
-        alert = studentslist[i]
-        reason = items[i] if i < len(items) else ""
-        c1, c2, c3, c4, c5 = st.columns([1, 1, 1, 1, 2])
 
-        c1.write(i+1)
+    alert_service = AlertListService(session)
+    alert_items = alert_service.get_alert_list()
+    alert_reason_strings = alert_service.generate_alert_report()
+
+    # Pagination Setup
+    items_per_page = 15
+    total_pages = math.ceil(len(alert_items) / items_per_page)
+
+    # Hold the page in session_state
+    if "alert_page" not in st.session_state:
+        st.session_state["alert_page"] = 1
+
+    current_page = st.session_state["alert_page"]
+
+    # Slice data for the current page
+    start = (current_page - 1) * items_per_page
+    end = start + items_per_page
+    page_alerts = alert_items[start:end]
+    page_reasons = alert_reason_strings[start:end]
+
+    # Display rows
+    for idx, (alert, reason) in enumerate(zip(page_alerts, page_reasons), start=start+1):
+        c1, c2, c3, c4, c5 = st.columns([1, 1, 1, 1, 2])
+        c1.write(idx)
         c2.write(alert.get("Student_ID"))
         c3.write(f"{alert.get('First_Name','')} {alert.get('Last_Name','')}")
         c4.write(alert.get("Course_Name", ""))
         c5.write(reason)
+
+    # ---------- Pagination Buttons (bottom) ----------
+    st.markdown("---")
+    page_col1, page_col2, page_col3 = st.columns([1, 2, 1])
+
+    with page_col1:
+        if st.button("⬅ Previous Page", disabled=current_page == 1):
+            st.session_state["alert_page"] -= 1
+            st.rerun()
+
+    with page_col3:
+        if st.button("Next Page ➡", disabled=current_page == total_pages):
+            st.session_state["alert_page"] += 1
+            st.rerun()
+
+    # Show current page info
+    page_col2.markdown(
+        f"<div style='text-align:center; font-size:16px;'>Page {current_page} / {total_pages}</div>",
+        unsafe_allow_html=True
+    )
 
     # close session when done
     try:
