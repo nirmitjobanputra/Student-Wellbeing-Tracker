@@ -25,7 +25,7 @@ def db_session():
     session = Session()
     yield session
     session.close()
-#====================================================================================================================================
+
 #Survey CRUD needs authorization checking. For testing, add 'role' to tests.
 #First test creating on different roles, Passes for Admin
 def test_create_survey_admin(db_session):
@@ -71,7 +71,7 @@ def test_create_survey_CD(db_session):
         AvgSleepHours=7
     )
     assert new_id_create is None
-#====================================================================================================================================
+
 #Edge case test on creating survey
 def test_create_survey_with_err(db_session):
     assert CRUD_Survey.create_survey( db_session,
@@ -84,7 +84,17 @@ def test_create_survey_with_err(db_session):
         Student_ID=1,
         StressLevel=4,#StressLevel is 1-5
         AvgSleepHours=25) is None #AvgSleepHours cannot over 24 hours
-#====================================================================================================================================
+    assert CRUD_Survey.create_survey( db_session,
+        Role='Admin',
+        Student_ID=-11,#test inllegal student_id input
+        StressLevel=4,
+        AvgSleepHours=25) is None
+    assert CRUD_Survey.create_survey( db_session,
+        Role='Admin',
+        Student_ID=-11,
+        StressLevel='O',#test inllegal string input
+        AvgSleepHours=25) is None
+
 # Testing different roles to ask for listing all survey
 def test_list_survey_admin(db_session):
     assert db_session.query(Survey).count()==0
@@ -106,7 +116,7 @@ def test_list_survey_CD(db_session):
     CRUD_Survey.create_survey(db_session,Role='Admin',Student_ID=6,StressLevel=2,AvgSleepHours=6)#since course director can not create, use Admin instead
     survey_list=CRUD_Survey.list_survey(db_session,Role='Engineering Course Director')
     assert survey_list is None
-#====================================================================================================================================
+
 # Testing different roles to update
 def test_update_survey_admin(db_session):
     new_sur_update=CRUD_Survey.create_survey(db_session,
@@ -154,7 +164,7 @@ def test_update_survey_CD(db_session):
     re_read_updated=CRUD_Survey.read_survey(db_session,Role='Admin',Survey_ID=new_sur_update)#Course Director has no authorization on reading, using Admin to read, make sure update failed
     assert re_read_updated.StressLevel==4
     assert re_read_updated.AvgSleepHours==5
-#====================================================================================================================================
+
 # Testing illegal update on non-exist survey_id
 def test_update_survey_err(db_session):
     new_sur_update=CRUD_Survey.create_survey(db_session,
@@ -169,7 +179,24 @@ def test_update_survey_err(db_session):
                                            StressLevel=4,
                                            AvgSleepHours=8)
     assert update_non_exist is None
-#====================================================================================================================================
+    update_non_exist2=CRUD_Survey.update_survey(db_session,
+                                           Role='Admin',
+                                           Survey_ID='0',#Illegal input test
+                                           StressLevel=4,
+                                           AvgSleepHours=8)
+    assert update_non_exist2 is None
+    update_non_exist3=CRUD_Survey.update_survey(db_session,
+                                           Role='Admin',
+                                           Survey_ID=1,
+                                           StressLevel='QQ',#Illegal input test
+                                           AvgSleepHours=8)
+    assert update_non_exist3 is None
+    update_non_exist3=CRUD_Survey.update_survey(db_session,
+                                           Role='Admin',
+                                           Survey_ID=1,
+                                           StressLevel=3,
+                                           AvgSleepHours='8')#Illegal input test
+    assert update_non_exist3 is None
 # Testing on deleting by different Roles
 def test_delete_survey_admin(db_session):
     new_sur_delete=CRUD_Survey.create_survey(db_session,
@@ -211,12 +238,12 @@ def test_delete_survey_CD(db_session):
     assert delete_survey is False
     read_delete_survey=CRUD_Survey.read_survey(db_session,Role='Admin',Survey_ID=new_sur_delete)
     assert read_delete_survey==survey
-#====================================================================================================================================
+
 # Testing on deleting non-exist survey ID
 def test_delete_nonexist_sur(db_session):
     delete_survey=CRUD_Survey.delete_survey(db_session,Role='Admin',Survey_ID=10)# as empty table, no surveyID exists, here can use any number
     assert delete_survey is False
-#====================================================================================================================================
+
 # Testing on read the survey via given student ID
 def test_read_survey_by_student_admin(db_session):
     assert db_session.query(Survey).count()==0

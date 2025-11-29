@@ -25,7 +25,7 @@ def db_session():
     session = Session()
     yield session
     session.close()
-#====================================================================================================================================
+
 #Test creating student to the memory database
 def test_create_student(db_session):
     #Creating
@@ -44,7 +44,7 @@ def test_create_student(db_session):
     assert student.Last_Name  == 'User'
     assert isinstance(student.Student_UID, str)
     assert student.Student_UID != ""
-#====================================================================================================================================
+
 #Edge case test on creating student
 def test_create_student_with_err(db_session):
     assert CRUD_Student.create_student(db_session,'','User') is None
@@ -52,7 +52,7 @@ def test_create_student_with_err(db_session):
     Max_len=30
     assert CRUD_Student.create_student(db_session,'A'*(Max_len+1), 'User') is None
     assert CRUD_Student.create_student(db_session,'Test', 'B'*(Max_len+1)) is None#Too long name is not allowed
-#====================================================================================================================================
+
 #Testing on listing all students
 def test_list_students(db_session):
     #First make sure the student table is empty
@@ -63,7 +63,7 @@ def test_list_students(db_session):
     student_list=CRUD_Student.list_student(db_session)
     assert len(list_id)==2
     
-#====================================================================================================================================
+
 #Testing updating student information to memory database
 def test_update_student(db_session):
     #Create one student
@@ -81,21 +81,30 @@ def test_update_student(db_session):
     re_read_updated=CRUD_Student.read_student(db_session, new_id_update)
     assert re_read_updated.First_Name == 'NewUpdateF'
     assert re_read_updated.Last_Name == 'NewUpdateL'
-#====================================================================================================================================
+
 #Testing failing update with non-exist student_id
-def test_update_nonexist_student(db_session):
+def test_update_illegal_student(db_session):
     #Using non-exist student_id to test
     #Create one student, make the table un-empty
     new_id_update=CRUD_Student.create_student(db_session,
                                               'UpdateFirst',
                                               'UpdateLast')
     update_non_exist=CRUD_Student.update_student(db_session,
-                                               999999,
+                                               999999, #out of student_id range
                                                '1st',
                                                '2nd')
     assert update_non_exist is None
 
-    
+    update_non_exist2=CRUD_Student.update_student(db_session,
+                                                -10, #negative
+                                               '1st',
+                                               '2nd')
+    assert update_non_exist2 is None
+    update_non_exist3=CRUD_Student.update_student(db_session,
+                                                'EEE', #string
+                                               '1st',
+                                               '2nd')
+    assert update_non_exist3 is None
 
     
 
