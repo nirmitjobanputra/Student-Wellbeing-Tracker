@@ -17,3 +17,4 @@ class StudentsRepo(BaseRepository):
         )
         result = self.session.execute(stmt).first()
         return result
+    

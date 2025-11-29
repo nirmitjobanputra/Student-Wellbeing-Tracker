@@ -38,7 +38,7 @@ def test_get_survey_info_within_latest_3_weeks(test_db_session):
     test_db_session.commit()
     repo = SurveyRepo(test_db_session)
     # Act
-    result = repo.get_survey_info_within_latest_3_weeks()
+    result = repo.get_survey_info_within_latest_3_weeks(1)
 
     # Assert
     # Verify that only the 3 most recent surveys are returned
@@ -57,7 +57,7 @@ def test_get_survey_less_than_three(test_db_session):
     test_db_session.commit()
     repo = SurveyRepo(test_db_session)
     # Act
-    result = repo.get_survey_info_within_latest_3_weeks()
+    result = repo.get_survey_info_within_latest_3_weeks(1)
 
     # Assert
     # Verify that only the 3 most recent surveys are returned
@@ -68,7 +68,7 @@ def test_get_survey_less_than_three(test_db_session):
 # Test for no survey data
 def test_get_survey_no_data(test_db_session):
     repo = SurveyRepo(test_db_session)
-    result = repo.get_survey_info_within_latest_3_weeks()
+    result = repo.get_survey_info_within_latest_3_weeks(1)
     assert result == []
 
 
