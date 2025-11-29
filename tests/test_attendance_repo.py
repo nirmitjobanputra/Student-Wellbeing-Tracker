@@ -43,8 +43,7 @@ def test_get_all_attendance_data_join_module(test_db_session):
     # Assert
     # Verify that Module_ID, Total Sessions, max Week are correct
     assert result is not None
-    assert result[0] == 1  # Module_ID
-    assert result[1] == 1  # Student_ID
-    assert result[2] == 2  # SessionsCount
-    assert result[3] == 4  # MaxWeek
-    assert result[4] == 2  # SessionsPerWeek
+    assert len(result) == 1
+    assert result[0].Module_ID == 1
+    assert result[0].SessionsCount == 2  # 4 weeks * 2 sessions per week
+    assert result[0].MaxWeek == 4

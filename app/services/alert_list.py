@@ -1,8 +1,8 @@
-from repositories.assignmentsubmission_repo import AssignmentSubmissionRepo
-from repositories.students_repo import StudentsRepo
-from repositories.studentcourse_repo import StudentCourseRepo
-from repositories.survey_repo import SurveyRepo
-from repositories.attendance_repo import AttendanceRepo
+from app.repositories.assignmentsubmission_repo import AssignmentSubmissionRepo
+from app.repositories.students_repo import StudentsRepo
+from app.repositories.studentcourse_repo import StudentCourseRepo
+from app.repositories.survey_repo import SurveyRepo
+from app.repositories.attendance_repo import AttendanceRepo
 from app.models.models import StudentCourse
 from sqlalchemy.orm import Session
 
@@ -40,10 +40,18 @@ class AlertListService:
             Average_Sleep_Hours_Flag = False
             for i in range(len(recent_surveys)):
                 survey = recent_surveys[i]
-                if i == 0 and survey.Stress_Level >= 4:
+                # Support multiple possible attribute names coming from different repo implementations/tests
+                stress_val = getattr(survey, 'StressLevel', None)
+                if stress_val is None:
+                    stress_val = getattr(survey, 'Stress_Level', None)
+                if i == 0 and stress_val is not None and stress_val >= 4:
                     Stess_Level_Flag = True
-                if survey.Average_Sleep_Hours < 6:
-                    Average_Sleep_Hours_Count.append(survey.Average_Sleep_Hours)
+
+                sleep_val = getattr(survey, 'AvgSleepHours', None)
+                if sleep_val is None:
+                    sleep_val = getattr(survey, 'Average_Sleep_Hours', None)
+                if sleep_val is not None and sleep_val < 6:
+                    Average_Sleep_Hours_Count.append(sleep_val)
             
             if len(Average_Sleep_Hours_Count) >= 3:
                 if Average_Sleep_Hours_Count[-1] < 6 and Average_Sleep_Hours_Count[-2] < 6:
@@ -52,6 +60,12 @@ class AlertListService:
 
             if Stess_Level_Flag or Average_Sleep_Hours_Flag:
                 student_info = self.students_repo.get_student_full_name_and_coursename_by_id(student.Student_ID)
+                # determine stress level value for reporting (support different attribute names)
+                latest = recent_surveys[0] if recent_surveys else None
+                latest_stress = None
+                if latest is not None:
+                    latest_stress = getattr(latest, 'StressLevel', None) or getattr(latest, 'Stress_Level', None)
+
                 self.Alertlist.append({
                     "Student_ID": student.Student_ID,
                     "First_Name": student_info.First_Name,
@@ -59,14 +73,14 @@ class AlertListService:
                     "Course_Name": student_info.Course_Name,
                     "Stress_Flag": Stess_Level_Flag,
                     "Sleep_Flag": Average_Sleep_Hours_Flag,
-                    "Stress_Level": recent_surveys[0].Stress_Level if recent_surveys else None
+                    "Stress_Level": latest_stress
                 })
 
     def add_students_in_low_attendance(self):
         # get all students' attendance data
         AllAttendanceData = self.attendance_repo.get_all_attendance_data_join_module()
         for attendance in AllAttendanceData:
-            Module_ID = attendance.Module_ID
+            # Module_ID = attendance.Module_ID
             Student_ID = attendance.Student_ID
             Attended_Count = attendance.SessionsCount
             Max_Week = attendance.MaxWeek
@@ -107,14 +121,14 @@ class AlertListService:
         # Generate a report based on the Alertlist
         report = []
         for alert in self.Alertlist:
-            report_entry = f"Student ID: {alert['Student_ID']}, Name: {alert['First_Name'] + ' ' + alert['Last_Name']}, Course: {alert['Course_Name']}"
+            report_entry = f""
             if 'Stress_Flag' in alert and alert['Stress_Flag']:
-                report_entry += f", High Stress Level: {alert['Stress_Level']}"
+                report_entry += f"High Stress Level: {alert.get('Stress_Level')}"
             if 'Sleep_Flag' in alert and alert['Sleep_Flag']:
-                report_entry += ", Low Average Sleep Hours"
+                report_entry += "Low Average Sleep Hours"
             if 'Attendance_Rate' in alert:
-                report_entry += f", Low Attendance Rate: {alert['Attendance_Rate']:.2%}"
+                report_entry += f"Low Attendance Rate: {alert['Attendance_Rate']:.2%}"
             if 'GradePercentage' in alert:
-                report_entry += f", Low Grade Percentage: {alert['GradePercentage']:.2f}%"
+                report_entry += f"Low Grade Percentage: {alert['GradePercentage']:.2f}%"
             report.append(report_entry)
         return report

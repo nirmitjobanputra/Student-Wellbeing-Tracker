@@ -1,7 +1,8 @@
-from repositories.base_repo import BaseRepository
+from app.repositories.base_repo import BaseRepository
 from sqlalchemy.orm import Session
 from sqlalchemy import func, select
 from app.models.models import Attendance, Module
+from types import SimpleNamespace
 
 
 class AttendanceRepo(BaseRepository):
@@ -19,7 +20,19 @@ class AttendanceRepo(BaseRepository):
                 Module.SessionsPerWeek
             )
             .join(Module, Attendance.Module_ID == Module.Module_ID)
-            .group_by(Attendance.Module_ID)
+            # group by module and student so we get attendance per student per module
+            .group_by(Attendance.Module_ID, Attendance.Student_ID, Module.SessionsPerWeek)
         )
-        result = self.session.execute(stmt).first()
-        return result
+        rows = self.session.execute(stmt).all()
+        # Convert SQLAlchemy Row objects into simple objects with attributes
+        results = []
+        for r in rows:
+            mapping = r._mapping if hasattr(r, '_mapping') else r
+            results.append(SimpleNamespace(
+                Module_ID=mapping.get('Module_ID'),
+                Student_ID=mapping.get('Student_ID'),
+                SessionsCount=mapping.get('SessionsCount'),
+                MaxWeek=mapping.get('MaxWeek'),
+                SessionsPerWeek=mapping.get('SessionsPerWeek')
+            ))
+        return results

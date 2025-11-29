@@ -28,17 +28,17 @@ class FakeSurveyRepoHighStress:
     def get_survey_info_within_latest_3_weeks(self, student_id):
         # recent surveys: index 0 is latest
         return [
-            SimpleNamespace(Stress_Level=4, Average_Sleep_Hours=5),
-            SimpleNamespace(Stress_Level=3, Average_Sleep_Hours=5),
-            SimpleNamespace(Stress_Level=2, Average_Sleep_Hours=4),
+            SimpleNamespace(StressLevel=4, Average_Sleep_Hours=5),
+            SimpleNamespace(StressLevel=3, Average_Sleep_Hours=5),
+            SimpleNamespace(StressLevel=2, Average_Sleep_Hours=4),
         ]
 
 class FakeSurveyRepoNoStress:
     def __init__(self, _): pass
     def get_survey_info_within_latest_3_weeks(self, student_id):
         return [
-            SimpleNamespace(Stress_Level=1, Average_Sleep_Hours=8),
-            SimpleNamespace(Stress_Level=1, Average_Sleep_Hours=7),
+            SimpleNamespace(StressLevel=1, Average_Sleep_Hours=8),
+            SimpleNamespace(StressLevel=1, Average_Sleep_Hours=7),
         ]
 
 class FakeStudentCourseRepo:

@@ -1,4 +1,4 @@
-from repositories.base_repo import BaseRepository
+from app.repositories.base_repo import BaseRepository
 from sqlalchemy.orm import Session
 from sqlalchemy import select
 from app.models.models import Course, Student, StudentCourse
@@ -10,7 +10,7 @@ class StudentsRepo(BaseRepository):
 
     def get_student_full_name_and_coursename_by_id(self, student_id: int) -> Student:
         stmt = (
-            select(Student.First_Name, Student.Last_Name, Course.Name)
+            select(Student.First_Name, Student.Last_Name, Course.Name.label("Course_Name"))
             .join(StudentCourse, Student.Student_ID == StudentCourse.Student_ID)
             .join(Course, StudentCourse.Course_ID == Course.Course_ID)
             .where(Student.Student_ID == student_id)

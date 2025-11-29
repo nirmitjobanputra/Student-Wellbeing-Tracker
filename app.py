@@ -4,6 +4,8 @@ import yaml
 from yaml.loader import SafeLoader
 import sys
 import os
+from app.services.alert_list import AlertListService
+from app.db.database import Database
 
 # Ensure project root is on sys.path for imports
 PROJECT_ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -120,24 +122,33 @@ if st.session_state.get('authentication_status'):
     col5.write("Reason")
 
 
-    # ---------- 数据行展示 ----------
-    # items = service.get_items()
-    items =  [
-                {"id": 1, "name": "苹果", "price": 5.8, "stock": 100, "desc": "新鲜苹果"},
-                {"id": 2, "name": "香蕉", "price": 4.2, "stock": 80, "desc": "进口香蕉"},
-            ]
-
-    for i in range(len(items)):
+    # ---------- Display Alert list ----------
+    # Create a real SQLAlchemy session bound to the local sqlite DB
+    db_path = os.path.join(PROJECT_ROOT, 'pai_group.db')
+    db_url = f"sqlite:///{db_path}"
+    db = Database(db_url)
+    session = db.Session()
+    alertlist = AlertListService(session)
+    studentslist = alertlist.get_alert_list()
+    items = alertlist.generate_alert_report()
+    # Use structured student dicts for columns and the generated report string as the Reason
+    for i in range(len(studentslist)):
+        alert = studentslist[i]
+        reason = items[i] if i < len(items) else ""
         c1, c2, c3, c4, c5 = st.columns([1, 1, 1, 1, 2])
 
         c1.write(i+1)
-        c2.write(items[i]["name"])
-        c3.write(items[i]["price"])
-        c4.write(items[i]["stock"])
+        c2.write(alert.get("Student_ID"))
+        c3.write(f"{alert.get('First_Name','')} {alert.get('Last_Name','')}")
+        c4.write(alert.get("Course_Name", ""))
+        c5.write(reason)
 
-        # 最后一列可以放描述 + 操作按钮
-        with c5:
-            st.write(items[i]["desc"])
+    # close session when done
+    try:
+        session.close()
+    except Exception:
+        pass
+
 
 elif st.session_state.get('authentication_status') is False:
     # Failed login attempt

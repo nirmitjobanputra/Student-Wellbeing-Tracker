@@ -1,4 +1,4 @@
-from repositories.base_repo import BaseRepository
+from app.repositories.base_repo import BaseRepository
 from sqlalchemy.orm import Session
 from sqlalchemy import desc, select
 from app.models.models import Survey
