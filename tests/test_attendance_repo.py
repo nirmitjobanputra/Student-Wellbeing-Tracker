@@ -29,10 +29,10 @@ def test_db_session():
 # ============================================================================
 def test_get_attendance_count_by_student_id(test_db_session):
     # Arrange: prepare test data
-    at1 = Attendance(Attendance_ID=1, Course_ID=1, Student_ID=1, Week=1, SessionAttended=0)
-    at2 = Attendance(Attendance_ID=2, Course_ID=1, Student_ID=1, Week=2, SessionAttended=1)
-    at3 = Attendance(Attendance_ID=3, Course_ID=1, Student_ID=1, Week=3, SessionAttended=0)
-    at4 = Attendance(Attendance_ID=4, Course_ID=1, Student_ID=1, Week=4, SessionAttended=1)
+    at1 = Attendance(Attendance_ID=1, Module_ID=1, Student_ID=1, Week=1, SessionsAttended=0)
+    at2 = Attendance(Attendance_ID=2, Module_ID=1, Student_ID=1, Week=2, SessionsAttended=1)
+    at3 = Attendance(Attendance_ID=3, Module_ID=1, Student_ID=1, Week=3, SessionsAttended=0)
+    at4 = Attendance(Attendance_ID=4, Module_ID=1, Student_ID=1, Week=4, SessionsAttended=1)
     # Add data to session
     test_db_session.add_all([at1, at2, at3, at4])
     test_db_session.commit()
@@ -41,8 +41,8 @@ def test_get_attendance_count_by_student_id(test_db_session):
     result = repo.get_attendance_count_by_student_id(1)
 
     # Assert
-    # Verify that Course_ID, Total Sessions, max Week are correct
+    # Verify that Module_ID, Total Sessions, max Week are correct
     assert result is not None
-    assert result[0] == 1  # Course_ID
+    assert result[0] == 1  # M_ID
     assert result[1] == 2  # Total Sessions
     assert result[2] == 4  # max Week

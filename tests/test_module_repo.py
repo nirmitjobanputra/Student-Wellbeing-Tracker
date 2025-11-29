@@ -12,8 +12,8 @@ sys.path.append(root_dir)
 # Add app directory to path to import models (avoiding app.py conflict)
 sys.path.append(os.path.join(root_dir, 'app'))
 
-from app.models.models import Base, Course
-from repositories.course_repo import CourseRepo
+from app.models.models import Base, Module
+from repositories.module_repo import ModuleRepo
 
 @pytest.fixture
 def test_db_session():
@@ -27,16 +27,16 @@ def test_db_session():
     session.close()
 
 # ============================================================================
-def test_get_sessions_count_by_course_id(test_db_session):
+def test_get_sessions_count_by_module_id(test_db_session):
     # Arrange: prepare test data
-    course1 = Course(Course_ID=1, User_ID=1, Weeks=12, SessionsPerWeek=1)
-    course2 = Course(Course_ID=2, User_ID=2, Weeks=10, SessionsPerWeek=2)
+    module1 = Module(Module_ID=1, Course_ID=1, Name="Module 1", Weeks=12, SessionsPerWeek=1)
+    module2 = Module(Module_ID=2, Course_ID=2, Name="Module 2", Weeks=10, SessionsPerWeek=2)
     # Add data to session
-    test_db_session.add_all([course1, course2])
+    test_db_session.add_all([module1, module2])
     test_db_session.commit()
-    repo = CourseRepo(test_db_session)
+    repo = ModuleRepo(test_db_session)
     # Act
-    result = repo.get_sessions_count_by_course_id(1)
+    result = repo.get_sessions_count_by_module_id(1)
 
     # Assert
     # Verify that only the 3 most recent surveys are returned
