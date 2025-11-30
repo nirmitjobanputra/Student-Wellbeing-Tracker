@@ -49,11 +49,15 @@ def test_create_student(db_session):
 #Edge case test on creating student
 def test_create_student_with_err(db_session):
     CRUD_Student=StudentService(db_session)
-    assert CRUD_Student.create_student('','User') is None
-    assert CRUD_Student.create_student('Test','') is None #empty is not allowed
+    with pytest.raises(ValueError):
+        CRUD_Student.create_student('', 'User')
+    with pytest.raises(ValueError):
+        CRUD_Student.create_student('Test', '') #empty is not allowed
     Max_len=30
-    assert CRUD_Student.create_student('A'*(Max_len+1), 'User') is None
-    assert CRUD_Student.create_student('Test', 'B'*(Max_len+1)) is None#Too long name is not allowed
+    with pytest.raises(ValueError):
+        CRUD_Student.create_student('A' * (Max_len + 1), 'User')
+    with pytest.raises(ValueError):
+        CRUD_Student.create_student('Test', 'B' * (Max_len + 1))#Too long name is not allowed
 
 #Testing on listing all students
 def test_list_students(db_session):
@@ -94,30 +98,22 @@ def test_update_illegal_student(db_session):
     new_id_update=CRUD_Student.create_student(
                                               'UpdateFirst',
                                               'UpdateLast')
-    update_non_exist=CRUD_Student.update_student(
-                                               999999, #out of student_id range
-                                               '1st',
-                                               '2nd')
-    assert update_non_exist is None
+    with pytest.raises(LookupError):
+        CRUD_Student.update_student(
+            999999,  # out of student_id range
+            '1st',
+            '2nd'
+        )
 
-    update_non_exist2=CRUD_Student.update_student(
-                                                -10, #negative
-                                               '1st',
-                                               '2nd')
-    assert update_non_exist2 is None
-    update_non_exist3=CRUD_Student.update_student(
-                                                'EEE', #string
-                                               '1st',
-                                               '2nd')
-    assert update_non_exist3 is None
-
-    
-
-    
-
-    
-
-    
-    
-    
-    
+    with pytest.raises(ValueError):
+            CRUD_Student.update_student(
+                -10,  # negative
+                '1st',
+                '2nd'
+            )
+    with pytest.raises(ValueError):
+            CRUD_Student.update_student(
+                'EEE',  # string
+                '1st',
+                '2nd'
+            )
