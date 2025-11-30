@@ -46,54 +46,58 @@ def test_create_survey_admin(db_session):
 #Passes for Wellbeing Officers
 def test_create_survey_WO(db_session):
     CRUD_Survey=SurveyService(db_session)
-    new_id_create=CRUD_Survey.create_survey(
-        Role='Wellbeing Officer',
-        Student_ID=2,
-        StressLevel=3,
-        AvgSleepHours=9
-    )
-    ###assert isinstance(new_id_create, int)
-    ###survey=CRUD_Survey.read_survey(db_session,'Wellbeing Officer', new_id_create)
-    ###assert survey.Student_ID==2
-    ###assert survey.StressLevel==3
-    ###assert survey.AvgSleepHours==9
-    ###assert survey.Survey_UID != ''
-    ###assert isinstance(survey.Survey_UID , str)
-    assert new_id_create is None
+    with pytest.raises(PermissionError):
+            CRUD_Survey.create_survey(
+                Role='Wellbeing Officer',
+                Student_ID=2,
+                StressLevel=3,
+                AvgSleepHours=9
+            )
 #Fails for Course Director
 def test_create_survey_CD(db_session):
     CRUD_Survey=SurveyService(db_session)
-    new_id_create=CRUD_Survey.create_survey(
-        Role='AI Course Director',
-        Student_ID=3,
-        StressLevel=1,
-        AvgSleepHours=7
-    )
-    assert new_id_create is None
+    with pytest.raises(PermissionError):
+        CRUD_Survey.create_survey(
+            Role='AI Course Director',
+            Student_ID=3,
+            StressLevel=1,
+            AvgSleepHours=7
+        )
 
 #Edge case test on creating survey
 def test_create_survey_with_err(db_session):
     CRUD_Survey=SurveyService(db_session)
-    assert CRUD_Survey.create_survey(
-        Role='Admin',
-        Student_ID=1,
-        StressLevel=6,#StressLevel is 1-5
-        AvgSleepHours=7) is None
-    assert CRUD_Survey.create_survey( 
-        Role='Admin',
-        Student_ID=1,
-        StressLevel=4,#StressLevel is 1-5
-        AvgSleepHours=25) is None #AvgSleepHours cannot over 24 hours
-    assert CRUD_Survey.create_survey( 
-        Role='Admin',
-        Student_ID=-11,#test inllegal student_id input
-        StressLevel=4,
-        AvgSleepHours=25) is None
-    assert CRUD_Survey.create_survey( 
-        Role='Admin',
-        Student_ID=-11,
-        StressLevel='O',#test inllegal string input
-        AvgSleepHours=25) is None
+    
+    with pytest.raises(ValueError):
+        CRUD_Survey.create_survey(
+            Role='Admin',
+            Student_ID=1,
+            StressLevel=6,  # 1-5
+            AvgSleepHours=7
+        )
+    with pytest.raises(ValueError):
+        CRUD_Survey.create_survey(
+            Role='Admin',
+            Student_ID=1,
+            StressLevel=4,
+            AvgSleepHours=25  #AvgSleepHours cannot over 24
+        )
+
+    with pytest.raises(ValueError):
+            CRUD_Survey.create_survey(
+                Role='Admin',
+                Student_ID=-11, #Illegal student id inputed
+                StressLevel=4,
+                AvgSleepHours=9
+            )
+    with pytest.raises(ValueError):
+            CRUD_Survey.create_survey(
+                Role='Admin',
+                Student_ID=-11,
+                StressLevel='O', #Wrong type of input
+                AvgSleepHours=25
+            )
+
 
 # Testing different roles to ask for listing all survey
 def test_list_survey_admin(db_session):
@@ -117,8 +121,8 @@ def test_list_survey_CD(db_session):
     assert db_session.query(Survey).count()==0
     CRUD_Survey.create_survey(Role='Admin',Student_ID=5,StressLevel=3,AvgSleepHours=9)
     CRUD_Survey.create_survey(Role='Admin',Student_ID=6,StressLevel=2,AvgSleepHours=6)#since course director can not create, use Admin instead
-    survey_list=CRUD_Survey.list_survey(Role='Engineering Course Director')
-    assert survey_list is None
+    with pytest.raises(PermissionError):
+        CRUD_Survey.list_survey(Role='Engineering Course Director')
 
 # Testing different roles to update
 def test_update_survey_admin(db_session):
@@ -144,16 +148,17 @@ def test_update_survey_WO(db_session):
                                            Student_ID=2,
                                            StressLevel=3,
                                            AvgSleepHours=2)
-    update_survey=CRUD_Survey.update_survey(
-                                           Role='Wellbeing Officer',
-                                           Survey_ID=new_sur_update,
-                                           StressLevel=5,
-                                           AvgSleepHours=9)
+    with pytest.raises(PermissionError):
+        CRUD_Survey.update_survey(
+            Role='Wellbeing Officer',
+            Survey_ID=new_sur_update,
+            StressLevel=5,
+            AvgSleepHours=9
+        )
     re_read_updated=CRUD_Survey.read_survey(Role='Wellbeing Officer',Survey_ID=new_sur_update)
-    ###assert re_read_updated.StressLevel==5
-    ###assert re_read_updated.AvgSleepHours==9
     assert re_read_updated.StressLevel==3
     assert re_read_updated.AvgSleepHours==2
+    
 def test_update_survey_CD(db_session):
     CRUD_Survey=SurveyService(db_session)
     new_sur_update=CRUD_Survey.create_survey(
@@ -161,12 +166,13 @@ def test_update_survey_CD(db_session):
                                            Student_ID=3,
                                            StressLevel=4,
                                            AvgSleepHours=5)
-    update_survey=CRUD_Survey.update_survey(
-                                           Role='AI Course Director',
-                                           Survey_ID=new_sur_update,
-                                           StressLevel=3,
-                                           AvgSleepHours=8)
-    assert update_survey is None
+    with pytest.raises(PermissionError):
+        CRUD_Survey.update_survey(
+            Role='AI Course Director',
+            Survey_ID=new_sur_update,
+            StressLevel=3,
+            AvgSleepHours=8
+        )
     re_read_updated=CRUD_Survey.read_survey(Role='Admin',Survey_ID=new_sur_update)#Course Director has no authorization on reading, using Admin to read, make sure update failed
     assert re_read_updated.StressLevel==4
     assert re_read_updated.AvgSleepHours==5
@@ -180,30 +186,36 @@ def test_update_survey_err(db_session):
                                            StressLevel=3,
                                            AvgSleepHours=2)
     #First create a survey, since the table was empty, test an non-exist survey id
-    update_non_exist=CRUD_Survey.update_survey(
-                                           Role='Admin',
-                                           Survey_ID=99999,
-                                           StressLevel=4,
-                                           AvgSleepHours=8)
-    assert update_non_exist is None
-    update_non_exist2=CRUD_Survey.update_survey(
-                                           Role='Admin',
-                                           Survey_ID='0',#Illegal input test
-                                           StressLevel=4,
-                                           AvgSleepHours=8)
-    assert update_non_exist2 is None
-    update_non_exist3=CRUD_Survey.update_survey(
-                                           Role='Admin',
-                                           Survey_ID=1,
-                                           StressLevel='QQ',#Illegal input test
-                                           AvgSleepHours=8)
-    assert update_non_exist3 is None
-    update_non_exist3=CRUD_Survey.update_survey(
-                                           Role='Admin',
-                                           Survey_ID=1,
-                                           StressLevel=3,
-                                           AvgSleepHours='8')#Illegal input test
-    assert update_non_exist3 is None
+    with pytest.raises(LookupError):
+        CRUD_Survey.update_survey(
+            Role='Admin',
+            Survey_ID=99999,
+            StressLevel=4,
+            AvgSleepHours=8
+        )
+    with pytest.raises(ValueError):
+        CRUD_Survey.update_survey(
+            Role='Admin',
+            Survey_ID='0',  # Illegal input
+            StressLevel=4,
+            AvgSleepHours=8
+        )
+    with pytest.raises(ValueError):
+            CRUD_Survey.update_survey(
+                Role='Admin',
+                Survey_ID=1,
+                StressLevel='QQ',  # Illegal input
+                AvgSleepHours=8
+            )
+    with pytest.raises(ValueError):
+        CRUD_Survey.update_survey(
+            Role='Admin',
+            Survey_ID=1,
+            StressLevel=3,
+            AvgSleepHours='8'  # Illegal input
+        )
+
+
 # Testing on deleting by different Roles
 def test_delete_survey_admin(db_session):
     CRUD_Survey=SurveyService(db_session)
@@ -216,8 +228,8 @@ def test_delete_survey_admin(db_session):
     assert survey is not None
     delete_survey=CRUD_Survey.delete_survey(Role='Admin',Survey_ID=new_sur_delete)
     assert delete_survey is True
-    read_delete_survey=CRUD_Survey.read_survey(Role='Admin',Survey_ID=new_sur_delete)
-    assert read_delete_survey is None
+    with pytest.raises(LookupError):
+        CRUD_Survey.read_survey(Role='Admin', Survey_ID=new_sur_delete)
     
 def test_delete_survey_WO(db_session):
     CRUD_Survey=SurveyService(db_session)
@@ -228,11 +240,9 @@ def test_delete_survey_WO(db_session):
                                             AvgSleepHours=8)
     survey=CRUD_Survey.read_survey(Role='Wellbeing Officer',Survey_ID=new_sur_delete)
     assert survey is not None
-    delete_survey=CRUD_Survey.delete_survey(Role='Wellbeing Officer',Survey_ID=new_sur_delete)
-    ###assert delete_survey is True
-    assert delete_survey is False
+    with pytest.raises(PermissionError):
+        CRUD_Survey.delete_survey(Role='Wellbeing Officer', Survey_ID=new_sur_delete)
     read_delete_survey=CRUD_Survey.read_survey(Role='Wellbeing Officer',Survey_ID=new_sur_delete)
-    ###assert read_delete_survey is None
     assert read_delete_survey==survey
     
 def test_delete_survey_CD(db_session):
@@ -244,16 +254,19 @@ def test_delete_survey_CD(db_session):
                                             AvgSleepHours=9)
     survey=CRUD_Survey.read_survey(Role='Admin',Survey_ID=new_sur_delete)#Since Course director has no reading authorization
     assert survey is not None
-    delete_survey=CRUD_Survey.delete_survey(Role='Engineering Course Director',Survey_ID=new_sur_delete)
-    assert delete_survey is False
+    with pytest.raises(PermissionError):
+        CRUD_Survey.delete_survey(
+            Role='Engineering Course Director',
+            Survey_ID=new_sur_delete
+        )
     read_delete_survey=CRUD_Survey.read_survey(Role='Admin',Survey_ID=new_sur_delete)
     assert read_delete_survey==survey
 
 # Testing on deleting non-exist survey ID
 def test_delete_nonexist_sur(db_session):
     CRUD_Survey=SurveyService(db_session)
-    delete_survey=CRUD_Survey.delete_survey(Role='Admin',Survey_ID=10)# as empty table, no surveyID exists, here can use any number
-    assert delete_survey is False
+    with pytest.raises(LookupError):
+        CRUD_Survey.delete_survey(Role='Admin', Survey_ID=10)
 
 # Testing on read the survey via given student ID
 def test_read_survey_by_student_admin(db_session):
@@ -265,6 +278,7 @@ def test_read_survey_by_student_admin(db_session):
     student_survey=CRUD_Survey.read_survey_with_student_ID(Role='Admin',Student_ID=1)
     assert len(student_survey)==3
     assert all(sur.Student_ID==1 for sur in student_survey)
+    
 def test_read_survey_by_student_WO(db_session):
     CRUD_Survey=SurveyService(db_session)
     assert db_session.query(Survey).count()==0
@@ -274,11 +288,15 @@ def test_read_survey_by_student_WO(db_session):
     student_survey=CRUD_Survey.read_survey_with_student_ID(Role='Wellbeing Officer',Student_ID=2)
     assert len(student_survey)==3
     assert all(sur.Student_ID==2 for sur in student_survey)
+    
 def test_read_survey_by_student_CD(db_session):
     CRUD_Survey=SurveyService(db_session)
     assert db_session.query(Survey).count()==0
     sur1=CRUD_Survey.create_survey( Role='Admin',Student_ID=3,StressLevel=2,AvgSleepHours=8)
     sur2=CRUD_Survey.create_survey(Role='Admin',Student_ID=3,StressLevel=3,AvgSleepHours=9)
     sur3=CRUD_Survey.create_survey( Role='Admin',Student_ID=3,StressLevel=4,AvgSleepHours=8)
-    student_survey=CRUD_Survey.read_survey_with_student_ID(Role='AI Course Director',Student_ID=3)
-    assert student_survey is None
+    with pytest.raises(PermissionError):
+        CRUD_Survey.read_survey_with_student_ID(
+            Role='AI Course Director',
+            Student_ID=3
+        )
