@@ -33,32 +33,35 @@ class StudentService:
         else:
             return None
         return value
+        
     def create_student(self, first_name:str, last_name:str)->Optional[int]:
-        if self._valid_name(first_name) is None or self._valid_name(last_name) is None:
-            return None
+        if self._valid_name(first_name) is None:
+            raise ValueError(f"Invalid first_name: {first_name!r}")
+        if self._valid_name(last_name) is None:
+            raise ValueError(f"Invalid last_name: {last_name!r}")
         student_id=self.repo.create(first_name.strip(),last_name.strip())
         return student_id
         
     def read_student(self, student_id:int)->Optional[Student]:
         if self._valid_studentID(student_id) is None:
-            return None
-        return self.repo.read_by_id(student_id)
-        
+             raise ValueError(f"Invalid student_id: {student_id!r}")
+        student=self.repo.read_by_id(student_id)
+        if student is None:
+            raise LookupError(f"Student with id {student_id} not found")
+        return student
+
     def update_student(self, student_id:int,first_name:str, last_name:str)->Optional[int]:
-         #Verify whether id in the table or not
-         if self._valid_studentID(student_id) is None:
-             return None
-         if self._valid_name(first_name) is None or self._valid_name(last_name) is None:
-             return None
-         updated_student=self.repo.update(student_id, first_name, last_name)
-         return updated_student
+    #Verify whether id in the table or not
+        if self._valid_studentID(student_id) is None:
+            raise ValueError(f"Invalid student_id: {student_id!r}")
+        if self._valid_name(first_name) is None:
+            raise ValueError(f"Invalid first_name: {first_name!r}")
+        if self._valid_name(last_name) is None:
+            raise ValueError(f"Invalid last_name: {last_name!r}")
+        updated_student=self.repo.update(student_id, first_name, last_name)
+        if updated_student is None:
+            raise LookupError(f"Student with id {student_id} not found")
+        return updated_student
         
     def list_student(self)->list:
         return self.repo.list_all_student()
-
-
-        
-
-        
-
-    
