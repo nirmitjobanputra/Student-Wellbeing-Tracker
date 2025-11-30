@@ -55,50 +55,57 @@ class SurveyService:
         return None
     def create_survey(self, Role:str, Student_ID:int, StressLevel:int, AvgSleepHours:int)->Optional[int]:
         if self._CUD_allowed(Role) is False:
-            return None
+            raise PermissionError(f"Role '{Role}' is not allowed to create surveys")
         if self._valid_Stress(StressLevel) is False:
-            return None
+            raise ValueError(f"Invalid StressLevel: {StressLevel!r} (must be 1-5)")
         if self._valid_Sleep(AvgSleepHours) is False:
-            return None
+            raise ValueError(f"Invalid AvgSleepHours: {AvgSleepHours!r} (must be 1-24)")
         if self._valid_studentID(Student_ID) is None:
-            return None
+            raise ValueError(f"Invalid Student_ID: {Student_ID!r}")
         return self.repo.create(Student_ID, StressLevel, AvgSleepHours)
         
     def read_survey(self,Role:str, Survey_ID:int)->Optional[Survey]:
         if self._read_allowed(Role) is False:
-            return None
+            raise PermissionError(f"Role '{Role}' is not allowed to read surveys")
         if self._valid_surveyID(Survey_ID) is None:
-            return None
-        return self.repo.read(Survey_ID)
+            raise ValueError(f"Invalid Survey_ID: {Survey_ID!r}")
+        survey=self.repo.read(Survey_ID)
+        if survey is None:
+            raise LookupError(f"Survey with id {Survey_ID} not found")
+        return survey
         
     def read_survey_with_student_ID(self, Role:str, Student_ID:int)->Optional[Survey]:
         if self._read_allowed(Role) is False:
-            return None
+            raise PermissionError(f"Role '{Role}' is not allowed to read surveys by student ID")
         if self._valid_studentID(Student_ID) is None:
-            return None
-        return self.repo.read_with_student_ID(Student_ID)
+            raise ValueError(f"Invalid Student_ID: {Student_ID!r}")
+        return self.repo.read_with_student_ID(Student_ID) #Different with survey, maybe a student with id in Students table, but no survey id.
     
     def list_survey(self, Role:str)->Optional[Survey]:
         if self._read_allowed(Role) is False:
-            return None
+            raise PermissionError(f"Role '{Role}' is not allowed to list all surveys")
         return self.repo.list_all()
         
     def update_survey(self,Role:str, Survey_ID:int, StressLevel:int, AvgSleepHours:int)->Optional[int]:
         if self._CUD_allowed(Role) is False:
-            return None
+            raise PermissionError(f"Role '{Role}' is not allowed to update surveys")
         if self._valid_Stress(StressLevel) is False:
-            return None
+            raise ValueError(f"Invalid StressLevel: {StressLevel!r} (must be 1-5)")
         if self._valid_Sleep(AvgSleepHours) is False:
-            return None
+            raise ValueError(f"Invalid AvgSleepHours: {AvgSleepHours!r} (must be 1-24)")
         if self._valid_surveyID(Survey_ID) is None:
-            return None
-        return self.repo.update(Survey_ID, StressLevel, AvgSleepHours)
+            raise ValueError(f"Invalid Survey_ID: {Survey_ID!r}")
+        survey_up_id=self.repo.update(Survey_ID, StressLevel, AvgSleepHours)
+        if survey_up_id is None:
+            raise LookupError(f"Survey with id {Survey_ID} not found")
+        return survey_up_id
 
     def delete_survey(self, Role:str, Survey_ID:int)->Optional[bool]:
         if self._CUD_allowed(Role) is False:
-            return False
+            raise PermissionError(f"Role '{Role}' is not allowed to delete surveys")
         if self._valid_surveyID(Survey_ID) is None:
-            return False
-        return self.repo.delete(Survey_ID)
-
-    
+            raise ValueError(f"Invalid Survey_ID: {Survey_ID!r}")
+        survey_del=self.repo.delete(Survey_ID)
+        if survey_del is False:
+             raise LookupError(f"Survey with id {Survey_ID} not found")
+        return True
