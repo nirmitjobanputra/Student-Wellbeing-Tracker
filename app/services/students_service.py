@@ -6,7 +6,7 @@ from app.models.models import Student
 Max_Name_Length=30
 
 class StudentService:
-    CRUD_Roles=['Admin']
+    Del_Allowed_Roles=['Admin']
     # Other roles are CRU allowed,but with no permittion of delete
     def __init__(self, session:Session):
         self.repo=StudentsRepo(session)
@@ -33,7 +33,7 @@ class StudentService:
         else:
             return None
         return value
-        
+
     def create_student(self, first_name:str, last_name:str)->Optional[int]:
         if self._valid_name(first_name) is None:
             raise ValueError(f"Invalid first_name: {first_name!r}")
@@ -65,3 +65,14 @@ class StudentService:
         
     def list_student(self)->list:
         return self.repo.list_all_student()
+
+    def delete_student(self, Role:str, student_id:int):
+        #Add a role verify, this works only for seleting students
+        if Role not in self.Del_Allowed_Roles:
+            raise PermissionError(f"Role '{Role}' is not allowed to delete students")
+        if self._valid_studentID(student_id) is None:
+            raise ValueError(f"Invalid student_id: {student_id!r}")
+        student_delete=self.repo.delete(student_id)
+        if student_delete is False:
+            raise LookupError(f"Student with id {student_id} not found")
+        return True
