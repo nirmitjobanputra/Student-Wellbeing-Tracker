@@ -117,3 +117,32 @@ def test_update_illegal_student(db_session):
                 '1st',
                 '2nd'
             )
+#Add test of deleting by Admin, or other roles
+def test_delete_student_admin(db_session):
+    CRUD_Student=StudentService(db_session)
+    new_student_delete=CRUD_Student.create_student('YF','W')
+    student=CRUD_Student.read_student(new_student_delete)
+    assert student is not None
+    delete_student=CRUD_Student.delete_student('Admin',new_student_delete)
+    assert delete_student is True
+    with pytest.raises(LookupError):
+        CRUD_Student.read_student(new_student_delete)
+
+def test_delete_student_others(db_session):
+    CRUD_Student=StudentService(db_session)
+    new_student_delete=CRUD_Student.create_student('YF','W')
+    student=CRUD_Student.read_student(new_student_delete)
+    with pytest.raises(PermissionError):
+        CRUD_Student.delete_student('Wellbeing Officer', new_student_delete)
+    read_delete_student=CRUD_Student.read_student(new_student_delete)
+    assert read_delete_student==student
+
+
+def test_delete_student_with_err(db_session):
+    CRUD_Student=StudentService(db_session)
+    with pytest.raises(ValueError):
+        CRUD_Student.delete_student('Admin', -1) #negative input to stu_id
+    with pytest.raises(ValueError):
+        CRUD_Student.delete_student('Admin', 'abc') #string input to stu_id
+    with pytest.raises(LookupError):
+        CRUD_Student.delete_student('Admin', 99999) #non-exist
