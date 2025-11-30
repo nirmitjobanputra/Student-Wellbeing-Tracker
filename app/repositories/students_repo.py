@@ -39,6 +39,9 @@ class StudentsRepo(BaseRepository):
     #finally delete the choice student_ID(for Admin only)
     def delete(self, student_id:int)->Optional[int]:
         delstu = self.get_by_id(student_id)
+        #if student is not exist, verify here
+        if delstu is None:
+            return False
         super().delete(delstu)  
         return True
 
