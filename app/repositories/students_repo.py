@@ -44,11 +44,3 @@ class StudentsRepo(BaseRepository):
             return False
         super().delete(delstu)  
         return True
-
-
-
-
-
-    
-    
-

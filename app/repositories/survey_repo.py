@@ -51,5 +51,3 @@ class SurveyRepo(BaseRepository):
             return False
         super().delete(survey)
         return True
-
-
