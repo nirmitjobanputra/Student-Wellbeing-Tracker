@@ -9,77 +9,42 @@ Max_Name_Length=30
 class StudentsRepo(BaseRepository):
     def __init__(self, session: Session):
         super().__init__(session, Student)    
-    # For student, authorization is not necessary, any role is allowed to do CRU(Not delete)
-    
-    #First make sure the name inputed is legal
-    def _valid_name(self,value:str) -> Optional[str]:
-        #as name is empty
-        if value is None:
-            return None
-        #as name is inputed as '' or '  ' or'                      '
-        if value.strip()=='':
-            return None
-        #as name is too long (over 30 characters)
-        if len(value)>Max_Name_Length:
-            return None
-        return value
-
-    #Also verify whether the student id is legal
-    def _valid_studentID(self, value:int)->Optional[int]:
-        #It won't be empty, or error will be raised
-        if isinstance(value,int):
-            if value<=0:
-                return None
-        else:
-            return None
-        return value
-    
-    #Second, define the creating function
-    def create_student_class(self,session, first_name:str, last_name:str)->Optional[int]:
-        if self._valid_name(first_name) is None or self._valid_name(last_name) is None:
-            return None
+    # For student, authorization is not necessary, any role is allowed to do CRU(Not delete), Admin could do delete
+    # Important refactor: move all the code to service except the CRUD framework in repo
+    def create(self, first_name:str, last_name:str)->Optional[int]:
         student=Student(First_Name=first_name.strip(), Last_Name=last_name.strip())
         self.add(student)
-        session.refresh(student)
+        self.session.refresh(student)
         return student.Student_ID
    
     #Then, define the reading function
-    def read_student_class(self,session, student_id:int)->Optional[Student]:
-        if self._valid_studentID(student_id) is None:
-            return None
+    def read_by_id(self, student_id:int)->Optional[Student]:
         return self.get_by_id(student_id)
         
     #Then, define the update function
-    def update_student_class(self,session, student_id:int,first_name:str, last_name:str)->Optional[int]:
-        #Verify whether id in the table or not
-        if self._valid_studentID(student_id) is None:
-            return None
-        student_up = read_student(session, student_id)
-        if self._valid_name(first_name) is None or self._valid_name(last_name) is None or student_up is None:
+    def update(self, student_id:int,first_name:str, last_name:str)->Optional[int]:
+        student_up = self.get_by_id(student_id)
+        if student_up is None:
             return None
         student_up.First_Name=first_name.strip()
         student_up.Last_Name=last_name.strip()
-        session.commit()
-        session.refresh(student_up)
+        super().update(student_up)
+        self.session.refresh(student_up)
         return student_up.Student_ID
     
-    #Finally, we list all the students in the table
-    def list_student_class(self,session)->list:
+    # we list all the students in the table
+    def list_all_student(self)->list:
         return self.get_all()
 
-#Below are interfaces to the test_CRUD_Student, which call the function in StudentsRepo class.
-def create_student(session, first_name:str, last_name:str)->Optional[int]:
-    repo=StudentsRepo(session)
-    return repo.create_student_class(session,first_name, last_name)
-def read_student(session, student_id:int)->Optional[str]:
-    repo=StudentsRepo(session)
-    return repo.read_student_class(session,student_id)
-def update_student(session, student_id:int,first_name:str, last_name:str)->Optional[str]:
-    repo=StudentsRepo(session)
-    return repo.update_student_class(session, student_id, first_name, last_name)
-def list_student(session):
-    repo=StudentsRepo(session)
-    return repo.list_student_class(session)
+    #finally delete the choice student_ID(for Admin only)
+    def delete(self, student_id:int)->Optional[int]:
+        delstu = self.get_by_id(student_id)
+        super().delete(delstu)  
+        return True
+
+
+
+
 
     
     
