@@ -42,6 +42,7 @@ def test_create_assignment_admin(db_session):
     assert assignment.Deadline==datetime(2025, 1, 15, 14, 30, 0)
     assert assignment.Assignment_UID != ''
     assert isinstance(assignment.Assignment_UID , str)
+    
 def test_create_assignment_WO(db_session):
     CRUD_Assignment=AssignmentService(db_session)
     with pytest.raises(PermissionError):
@@ -51,6 +52,7 @@ def test_create_assignment_WO(db_session):
             Name='Maths',
             Deadline=datetime.now()
         )
+        
 def test_create_assignment_CD(db_session):
     CRUD_Assignment=AssignmentService(db_session)
     new_id_create=CRUD_Assignment.create_assignment(
@@ -66,6 +68,7 @@ def test_create_assignment_CD(db_session):
     assert assignment.Deadline==datetime(2025, 1, 16, 14, 30, 1)
     assert assignment.Assignment_UID != ''
     assert isinstance(assignment.Assignment_UID , str)
+    
 def test_create_assignment_with_err(db_session):
     CRUD_Assignment=AssignmentService(db_session)
     with pytest.raises(ValueError):
@@ -118,6 +121,7 @@ def test_create_assignment_with_err(db_session):
             Name=None, 
             Deadline=datetime.now() 
            )
+        
 #Read test,allowed for Admin, all course director, rejected for Wellbeing Officer
 def test_list_assignment_by_admin(db_session):
     CRUD_Assignment=AssignmentService(db_session)
@@ -126,6 +130,7 @@ def test_list_assignment_by_admin(db_session):
     CRUD_Assignment.create_assignment(Role='Admin',Module_ID=3,Name='Math',Deadline=datetime(2025, 1, 17, 18, 30, 1))
     assignment_list=CRUD_Assignment.list_assignment(Role='Admin')
     assert len(assignment_list)==2
+    
 def test_list_assignment_by_CD(db_session):
     CRUD_Assignment=AssignmentService(db_session)
     assert db_session.query(Assignment).count()==0
@@ -133,6 +138,7 @@ def test_list_assignment_by_CD(db_session):
     CRUD_Assignment.create_assignment(Role='Admin',Module_ID=3,Name='Math',Deadline=datetime(2025, 1, 17, 18, 30, 1))
     assignment_list=CRUD_Assignment.list_assignment(Role='Engineering Course Director')
     assert len(assignment_list)==2
+    
 def test_list_assignment_by_WO(db_session):
     CRUD_Assignment=AssignmentService(db_session)
     assert db_session.query(Assignment).count()==0
@@ -149,6 +155,7 @@ def test_read_assignment_by_module_admin(db_session):
     assignment_module=CRUD_Assignment.read_assignment_by_module(Role='Admin',Module_ID=2)
     assert len(assignment_module)==2
     assert all(assign.Module_ID==2 for assign in assignment_module)
+    
 def test_read_assignment_by_module_CD(db_session):
     CRUD_Assignment=AssignmentService(db_session)
     assert db_session.query(Assignment).count()==0
@@ -157,6 +164,7 @@ def test_read_assignment_by_module_CD(db_session):
     assignment_module=CRUD_Assignment.read_assignment_by_module(Role='AI Course Director',Module_ID=2)
     assert len(assignment_module)==2
     assert all(assign.Module_ID==2 for assign in assignment_module)
+    
 def test_read_assignment_by_module_WO(db_session):
     CRUD_Assignment=AssignmentService(db_session)
     assert db_session.query(Assignment).count()==0
@@ -164,6 +172,7 @@ def test_read_assignment_by_module_WO(db_session):
     CRUD_Assignment.create_assignment( Role='Admin',Module_ID=2,Name='Math',Deadline=datetime(2025, 1, 17, 18, 30, 1))
     with pytest.raises(PermissionError):
         CRUD_Assignment.read_assignment_by_module(Role='Wellbeing Officer',Module_ID=2)
+        
 def test_read_assignment_on_deadline_admin(db_session):
     CRUD_Assignment=AssignmentService(db_session)
     assert db_session.query(Assignment).count()==0
@@ -172,6 +181,7 @@ def test_read_assignment_on_deadline_admin(db_session):
     deadline_assignment=CRUD_Assignment.read_assignment_on_deadline(Role='Admin',Deadline=datetime(2025, 1, 17, 18, 30, 1))
     assert len(deadline_assignment)==2
     assert all(assign.Deadline==datetime(2025, 1, 17, 18, 30, 1) for assign in deadline_assignment)
+    
 def test_read_assignment_before_deadline_admin(db_session):
     CRUD_Assignment=AssignmentService(db_session)
     assert db_session.query(Assignment).count()==0
@@ -180,6 +190,7 @@ def test_read_assignment_before_deadline_admin(db_session):
     deadline_assignment=CRUD_Assignment.read_assignment_before_deadline(Role='Admin',Deadline=datetime(2025, 2, 17, 18, 30, 1))
     assert len(deadline_assignment)==2
     assert all(assign.Deadline<datetime(2025, 2, 17, 18, 30, 1) for assign in deadline_assignment)
+    
 def test_read_assignment_after_deadline_admin(db_session):
     CRUD_Assignment=AssignmentService(db_session)
     assert db_session.query(Assignment).count()==0
@@ -211,6 +222,7 @@ def test_read_assignment_with_err(db_session):
         CRUD_Assignment.read_assignment_after_deadline('Wellbeing Officer',datetime(2025, 1, 16, 14, 30, 1))
     with pytest.raises(ValueError):
         CRUD_Assignment.read_assignment_after_deadline('Admin',-1)
+        
 # Then update
 def test_update_assignment_admin(db_session):
     CRUD_Assignment=AssignmentService(db_session)
@@ -303,6 +315,7 @@ def test_delete_assignment_admin(db_session):
     assert delete_assignment is True
     with pytest.raises(LookupError):
         CRUD_Assignment.read_assignment(Role='Admin',Assignment_ID=new_assign_delete)
+        
 def test_delete_assignment_WO(db_session):
     CRUD_Assignment=AssignmentService(db_session)
     new_assign_delete=CRUD_Assignment.create_assignment(
@@ -315,11 +328,13 @@ def test_delete_assignment_WO(db_session):
     with pytest.raises(PermissionError):
         CRUD_Assignment.delete_assignment(Role='Wellbeing Officer',Assignment_ID=new_assign_delete)
     read_delete_assignment=CRUD_Assignment.read_assignment(Role='Admin',Assignment_ID=new_assign_delete)
+    
     assert read_delete_assignment==assignment
 def test_delete_non_exist_assignment(db_session):
     CRUD_Assignment=AssignmentService(db_session)
     with pytest.raises(LookupError):
         CRUD_Assignment.delete_assignment(Role='Admin',Assignment_ID=999999999)
+        
 def test_delete_assignment_by_module_admin(db_session):
     CRUD_Assignment=AssignmentService(db_session)
     CRUD_Assignment.create_assignment(
@@ -334,6 +349,7 @@ def test_delete_assignment_by_module_admin(db_session):
                                    Deadline=datetime(2025, 1, 18, 18, 30, 1))
     delete_count=CRUD_Assignment.delete_assignment_by_module(Role='Admin', Module_ID=1)
     assert delete_count==2
+    
 def test_delete_assignment_by_module_WO(db_session):
     CRUD_Assignment=AssignmentService(db_session)
     CRUD_Assignment.create_assignment(
@@ -348,6 +364,7 @@ def test_delete_assignment_by_module_WO(db_session):
                                    Deadline=datetime(2025, 1, 18, 18, 30, 1))
     with pytest.raises(PermissionError):
         CRUD_Assignment.delete_assignment_by_module(Role='Wellbeing Officer', Module_ID=1)
+        
 def test_delete_err(db_session):
     CRUD_Assignment=AssignmentService(db_session)
     CRUD_Assignment.create_assignment(
