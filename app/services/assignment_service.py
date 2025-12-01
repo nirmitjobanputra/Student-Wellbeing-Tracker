@@ -27,9 +27,7 @@ class AssignmentService:
                 return None
         return None
     def _valid_Name(self, value:str)->Optional[str]:
-        if not isinstance(value,str):
-            return None
-        if value is None:
+        if not isinstance(value,str): #None is not str indeed, no need to mention it alone
             return None
         if value.strip()=='':
             return None
@@ -64,39 +62,39 @@ class AssignmentService:
     
     def read_assignment_by_module(self,Role:str, Module_ID:int)->List[Assignment]:
         if self._CRUD_Allowed(Role) is False:
-            raise PermissionError(f"Role '{Role}' is not allowed to create assignments")
+            raise PermissionError(f"Role '{Role}' is not allowed to read assignment by module")
         if self._valid_Module_ID(Module_ID) is None:
             raise ValueError(f"Invalid Module_ID: {Module_ID!r}")
         return self.repo.read_by_module(Module_ID)
     
     def read_assignment_on_deadline(self,Role:str, Deadline:datetime)->List[Assignment]:
         if self._CRUD_Allowed(Role) is False:
-            raise PermissionError(f"Role '{Role}' is not allowed to create assignments")
+            raise PermissionError(f"Role '{Role}' is not allowed to read assignments")
         if self._valid_datetime(Deadline) is None:
             raise ValueError(f"Invalid Deadline: {Deadline!r}")
         return self.repo.read_on_deadline(Deadline)
     def read_assignment_before_deadline(self,Role:str, Deadline:datetime)->List[Assignment]:
         if self._CRUD_Allowed(Role) is False:
-            raise PermissionError(f"Role '{Role}' is not allowed to create assignments")
+            raise PermissionError(f"Role '{Role}' is not allowed to read assignments")
         if self._valid_datetime(Deadline) is None:
             raise ValueError(f"Invalid Deadline: {Deadline!r}")
         return self.repo.read_before_deadline(Deadline)
         
     def read_assignment_after_deadline(self,Role:str, Deadline:datetime)->List[Assignment]:
         if self._CRUD_Allowed(Role) is False:
-            raise PermissionError(f"Role '{Role}' is not allowed to create assignments")
+            raise PermissionError(f"Role '{Role}' is not allowed to read assignments")
         if self._valid_datetime(Deadline) is None:
             raise ValueError(f"Invalid Deadline: {Deadline!r}")
         return self.repo.read_after_deadline(Deadline)
     
     def list_assignment(self,Role:str)->Assignment:
         if self._CRUD_Allowed(Role) is False:
-            raise PermissionError(f"Role '{Role}' is not allowed to create assignments")
+            raise PermissionError(f"Role '{Role}' is not allowed to read assignments")
         return self.repo.list_all()
     
     def update_assignment(self,Role:str,Assignment_ID:int, Module_ID:int, Name:str, Deadline:datetime)->Optional[int]:
         if self._CRUD_Allowed(Role) is False:
-            raise PermissionError(f"Role '{Role}' is not allowed to create assignments")
+            raise PermissionError(f"Role '{Role}' is not allowed to update assignments")
         if self._valid_Assignment_ID(Assignment_ID) is None:
             raise ValueError(f"Invalid Assignment_ID: {Assignment_ID!r}")
         if self._valid_Module_ID(Module_ID) is None:
@@ -111,7 +109,7 @@ class AssignmentService:
         return assignment_up_id
     def delete_assignment(self,Role:str, Assignment_ID:int)->bool:
         if self._CRUD_Allowed(Role) is False:
-            raise PermissionError(f"Role '{Role}' is not allowed to create assignments")
+            raise PermissionError(f"Role '{Role}' is not allowed to delete assignments")
         if self._valid_Assignment_ID(Assignment_ID) is None:
             raise ValueError(f"Invalid Assignment_ID: {Assignment_ID!r}")
         assignment_del=self.repo.delete(Assignment_ID)
@@ -120,10 +118,11 @@ class AssignmentService:
         return assignment_del
     def delete_assignment_by_module(self,Role:str, Module_ID:int)->bool:
         if self._CRUD_Allowed(Role) is False:
-            raise PermissionError(f"Role '{Role}' is not allowed to create assignments")
+            raise PermissionError(f"Role '{Role}' is not allowed to delete assignments")
         if self._valid_Module_ID(Module_ID) is None:
             raise ValueError(f"Invalid Module_ID: {Module_ID!r}")
         assign_module_del=self.repo.delete_by_module(Module_ID)
         if assign_module_del==0:
             raise LookupError(f"Module ID {Module_ID} not found" )
         return assign_module_del
+    
