@@ -17,18 +17,34 @@ by StudentAnalyticsService.
 import streamlit as st
 import pandas as pd
 import plotly.express as px
+from typing import Optional
 from app.db.database import Database
-from app.models.models import Module, StudentCourse, Student, Attendance, AssignmentSubmission, Assignment
+from app.models.models import Module, StudentCourse, Student, Attendance, AssignmentSubmission, Assignment, User
 from app.services.student_analytics_service import StudentAnalyticsService
+from app.auth.authorization_service import AuthorizationService
 
 
-def render(db: Database):
+def render(db: Database, current_user_id: Optional[int] = None):
     """Render the Modules view."""
     st.subheader("Modules")
 
-    # Load modules from database
+    # Load modules from database - filtered by authorization
     with db.get_session() as session:
-        modules = session.query(Module).all()
+        # Fetch user within this session to avoid detached instance error
+        current_user = None
+        if current_user_id is not None:
+            current_user = session.query(User).filter(
+                User.User_ID == current_user_id
+            ).first()
+
+        # Get accessible modules based on user role
+        auth_service = AuthorizationService(session)
+        accessible_module_ids = auth_service.get_accessible_modules(
+            current_user)
+
+        # Filter modules to only accessible ones
+        all_modules = session.query(Module).all()
+        modules = [m for m in all_modules if m.Module_ID in accessible_module_ids]
 
         if not modules:
             st.warning("No modules found in the database.")

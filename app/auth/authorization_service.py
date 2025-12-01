@@ -16,7 +16,7 @@ Role permissions:
 from typing import List, Optional
 from sqlalchemy.orm import Session
 
-from app.models.models import User, Student, StudentCourse, Course
+from app.models.models import User, Student, StudentCourse, Course, Module
 
 
 class AuthorizationService:
@@ -250,6 +250,46 @@ class AuthorizationService:
             ).all()
 
             return [e.Student_ID for e in enrollments]
+
+        # Default empty list
+        return []
+
+    def get_accessible_modules(self, user: Optional[User]) -> List[int]:
+        """
+        Get a list of module IDs that the user can access.
+
+        Args:
+            user: The authenticated user (or None if unauthenticated)
+
+        Returns:
+            List of module IDs the user can access
+        """
+        # Unauthenticated users get empty list
+        if user is None:
+            return []
+
+        # Admin and Wellbeing Officer can access all modules
+        if self._is_admin(user) or self._is_wellbeing_officer(user):
+            modules = self.session.query(Module).all()
+            return [m.Module_ID for m in modules]
+
+        # Course Director can only access modules in their courses
+        if self._is_course_director(user):
+            # Get courses owned by this user
+            user_courses = self.session.query(Course).filter_by(
+                User_ID=user.User_ID
+            ).all()
+            course_ids = [course.Course_ID for course in user_courses]
+
+            if not course_ids:
+                return []
+
+            # Get modules in these courses
+            modules = self.session.query(Module).filter(
+                Module.Course_ID.in_(course_ids)
+            ).all()
+
+            return [m.Module_ID for m in modules]
 
         # Default empty list
         return []

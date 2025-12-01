@@ -15,15 +15,35 @@ navigation points in the application to be added. What can be viewed depends on 
 import streamlit as st
 import pandas as pd
 import plotly.express as px
+from typing import Optional
 from app.db.database import Database
-from app.models.models import Student, StudentCourse, Survey, Attendance, AssignmentSubmission, Assignment, Course, Module
+from app.models.models import Student, StudentCourse, Survey, Attendance, AssignmentSubmission, Assignment, Course, Module, User
 from app.services.student_analytics_service import StudentAnalyticsService
+from app.auth.authorization_service import AuthorizationService
 
 
-def render(db: Database, student_id: int):
+def render(db: Database, student_id: int, current_user_id: Optional[int] = None):
     """Render the Student detail view."""
 
     with db.get_session() as session:
+        # Fetch user within this session to avoid detached instance error
+        current_user = None
+        if current_user_id is not None:
+            current_user = session.query(User).filter(
+                User.User_ID == current_user_id
+            ).first()
+
+        # Authorization check - verify user can access this student
+        auth_service = AuthorizationService(session)
+        if not auth_service.can_access_student(current_user, student_id):
+            st.error(
+                "You do not have permission to view this student's information.")
+            return
+
+        # Check if user can access wellbeing data
+        can_access_wellbeing = auth_service.can_access_wellbeing_data(
+            current_user, student_id)
+
         student = session.query(Student).filter(
             Student.Student_ID == student_id).first()
 
@@ -79,27 +99,31 @@ def render(db: Database, student_id: int):
 
         st.divider()
 
-        # Surveys
-        st.subheader("Wellbeing Surveys")
-        surveys = (
-            session.query(Survey)
-            .filter(Survey.Student_ID == student_id)
-            .order_by(Survey.Date.desc())
-            .all()
-        )
+        # Surveys - only show if user has wellbeing data access
+        surveys = []
+        if can_access_wellbeing:
+            st.subheader("Wellbeing Surveys")
+            surveys = (
+                session.query(Survey)
+                .filter(Survey.Student_ID == student_id)
+                .order_by(Survey.Date.desc())
+                .all()
+            )
 
-        if surveys:
-            surveys_data = pd.DataFrame([
-                {
-                    'Date': s.Date,
-                    'Stress Level': s.StressLevel,
-                    'Hours Slept': s.AvgSleepHours
-                }
-                for s in surveys
-            ])
-            st.dataframe(surveys_data, width="stretch")
+            if surveys:
+                surveys_data = pd.DataFrame([
+                    {
+                        'Date': s.Date,
+                        'Stress Level': s.StressLevel,
+                        'Hours Slept': s.AvgSleepHours
+                    }
+                    for s in surveys
+                ])
+                st.dataframe(surveys_data, width="stretch")
+            else:
+                st.info("No survey data available.")
         else:
-            st.info("No survey data available.")
+            st.info("You do not have permission to view wellbeing data.")
 
         st.divider()
 

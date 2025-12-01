@@ -1,8 +1,9 @@
-from app.models.models import Student, Course, Module, Attendance, AssignmentSubmission, Assignment, Survey
+from app.models.models import Student, Course, Module, Attendance, AssignmentSubmission, Assignment, Survey, User
 from app.services.student_analytics_service import StudentAnalyticsService
 from app.views import students, modules, student
 from app.db.database import Database
 from app.auth.auth_service import AuthService
+from app.repositories.user_repo import UserRepo
 import streamlit as st
 import streamlit_authenticator as stauth
 import yaml
@@ -98,6 +99,16 @@ if st.session_state.get('authentication_status'):
 
     # Store role in session state for dashboard routing
     st.session_state['user_role'] = user_role
+
+    # Fetch and store current user object for authorization
+    current_user = None
+    with db.get_session() as session:
+        user_repo = UserRepo(session)
+        users = session.query(User).filter(User.Email == username).all()
+        if users:
+            # Store user data in session (can't store SQLAlchemy object directly)
+            current_user = users[0]
+            st.session_state['current_user_id'] = current_user.User_ID
 
     # Initialize session state for page navigation
     if "page" not in st.session_state:
@@ -314,13 +325,19 @@ if st.session_state.get('authentication_status'):
                     st.info("No stress/sleep data available.")
 
     elif page == "Students":
-        students.render(db)
+        # Pass current user ID for authorization
+        current_user_id = st.session_state.get('current_user_id')
+        students.render(db, current_user_id)
 
     elif page == "Modules":
-        modules.render(db)
+        # Pass current user ID for authorization
+        current_user_id = st.session_state.get('current_user_id')
+        modules.render(db, current_user_id)
 
     elif page == "Student":
-        student.render(db, st.session_state.student_id)
+        # Pass current user ID for authorization
+        current_user_id = st.session_state.get('current_user_id')
+        student.render(db, st.session_state.student_id, current_user_id)
 
 elif st.session_state.get('authentication_status') is False:
     # Failed login attempt

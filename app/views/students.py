@@ -15,77 +15,122 @@ CRUD operations use the repository for separation ie no direct access from stude
 
 import streamlit as st
 import pandas as pd
+from typing import Optional
 from app.db.database import Database
-from app.models.models import Student, Course, StudentCourse
+from app.models.models import Student, Course, StudentCourse, User
 from app.repositories.students_repo import StudentsRepo
 from app.repositories.course_repo import CourseRepo
 from app.repositories.studentcourse_repo import StudentCourseRepo
+from app.auth.authorization_service import AuthorizationService
 
 
-def render(db: Database):
+def render(db: Database, current_user_id: Optional[int] = None):
     st.subheader("Students List")
 
-    # Add new student form
-    with st.expander("Add New Student"):
-        with st.form("add_student_form"):
-            col1, col2 = st.columns(2)
-            with col1:
-                first_name = st.text_input("First Name")
-            with col2:
-                last_name = st.text_input("Last Name")
-
-            # Load courses for selection using repository
-            with db.get_session() as session:
-                course_repo = CourseRepo(session)
-                courses = course_repo.get_all()
-                course_options = {c.Name: c.Course_ID for c in courses}
-
-            selected_courses = st.multiselect(
-                "Enroll in Courses",
-                options=list(course_options.keys()),
-                help="Select one or more courses to enroll the student in"
-            )
-
-            submitted = st.form_submit_button("Add Student")
-
-            if submitted:
-                if first_name and last_name:
-                    with db.get_session() as session:
-                        student_repo = StudentsRepo(session)
-                        studentcourse_repo = StudentCourseRepo(session)
-
-                        # Create and add new student using repository
-                        new_student = Student(
-                            First_Name=first_name,
-                            Last_Name=last_name
-                        )
-                        session.add(new_student)
-                        session.flush()  # Get the student ID before enrollments
-
-                        # Enroll student in selected courses using repository
-                        for course_name in selected_courses:
-                            course_id = course_options[course_name]
-                            student_course = StudentCourse(
-                                Student_ID=new_student.Student_ID,
-                                Course_ID=course_id
-                            )
-                            session.add(student_course)
-
-                        session.commit()
-
-                    st.success(
-                        f"Student '{first_name} {last_name}' added successfully!")
-                    if selected_courses:
-                        st.success(
-                            f"Enrolled in: {', '.join(selected_courses)}")
-                    st.rerun()
-                else:
-                    st.error("Please fill in both first name and last name.")
-
-    # Load students from database using repository
+    # Initialize authorization service and get permissions
     with db.get_session() as session:
+        # Fetch user within this session to avoid detached instance error
+        current_user = None
+        if current_user_id is not None:
+            current_user = session.query(User).filter(
+                User.User_ID == current_user_id
+            ).first()
+
+        auth_service = AuthorizationService(session)
+        can_create = auth_service.can_create_student(current_user)
+
+    # Add new student form - only show if user has permission
+    if can_create:
+        with st.expander("Add New Student"):
+            with st.form("add_student_form"):
+                col1, col2 = st.columns(2)
+                with col1:
+                    first_name = st.text_input("First Name")
+                with col2:
+                    last_name = st.text_input("Last Name")
+
+                # Load courses for selection using repository
+                with db.get_session() as session:
+                    course_repo = CourseRepo(session)
+                    courses = course_repo.get_all()
+                    course_options = {c.Name: c.Course_ID for c in courses}
+
+                selected_courses = st.multiselect(
+                    "Enroll in Courses",
+                    options=list(course_options.keys()),
+                    help="Select one or more courses to enroll the student in"
+                )
+
+                submitted = st.form_submit_button("Add Student")
+
+                if submitted:
+                    # Re-check authorization before creating
+                    with db.get_session() as session:
+                        # Fetch user within this session
+                        current_user = None
+                        if current_user_id is not None:
+                            current_user = session.query(User).filter(
+                                User.User_ID == current_user_id
+                            ).first()
+
+                        auth_service = AuthorizationService(session)
+                        if not auth_service.can_create_student(current_user):
+                            st.error(
+                                "You do not have permission to create students.")
+                        elif first_name and last_name:
+                            student_repo = StudentsRepo(session)
+                            studentcourse_repo = StudentCourseRepo(session)
+
+                            # Create and add new student using repository
+                            new_student = Student(
+                                First_Name=first_name,
+                                Last_Name=last_name
+                            )
+                            session.add(new_student)
+                            session.flush()  # Get the student ID before enrollments
+
+                            # Enroll student in selected courses using repository
+                            for course_name in selected_courses:
+                                course_id = course_options[course_name]
+                                student_course = StudentCourse(
+                                    Student_ID=new_student.Student_ID,
+                                    Course_ID=course_id
+                                )
+                                session.add(student_course)
+
+                            session.commit()
+
+                            st.success(
+                                f"Student '{first_name} {last_name}' added successfully!")
+                            if selected_courses:
+                                st.success(
+                                    f"Enrolled in: {', '.join(selected_courses)}")
+                            st.rerun()
+                        else:
+                            st.error(
+                                "Please fill in both first name and last name.")
+
+    # Load students from database - filtered by authorization
+    with db.get_session() as session:
+        # Fetch user within this session
+        current_user = None
+        if current_user_id is not None:
+            current_user = session.query(User).filter(
+                User.User_ID == current_user_id
+            ).first()
+
+        auth_service = AuthorizationService(session)
+        accessible_student_ids = auth_service.get_accessible_students(
+            current_user)
+
         student_repo = StudentsRepo(session)
-        students_list = student_repo.get_all()
+        all_students = student_repo.get_all()
+
+        # Filter to only accessible students
+        students_list = [
+            s for s in all_students
+            if s.Student_ID in accessible_student_ids
+        ]
 
         if students_list:
             # Build dataframe with student IDs for reference
