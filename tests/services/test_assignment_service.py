@@ -328,8 +328,8 @@ def test_delete_assignment_WO(db_session):
     with pytest.raises(PermissionError):
         CRUD_Assignment.delete_assignment(Role='Wellbeing Officer',Assignment_ID=new_assign_delete)
     read_delete_assignment=CRUD_Assignment.read_assignment(Role='Admin',Assignment_ID=new_assign_delete)
-    
     assert read_delete_assignment==assignment
+    
 def test_delete_non_exist_assignment(db_session):
     CRUD_Assignment=AssignmentService(db_session)
     with pytest.raises(LookupError):
