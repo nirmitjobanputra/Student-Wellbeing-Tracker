@@ -227,7 +227,7 @@ if st.session_state.get('authentication_status'):
                             'Average Grade': 'Average Grade (%)', 'Attendance Bin': 'Attendance Range'}
                     )
                     fig1.update_layout(xaxis_tickangle=-45)
-                    st.plotly_chart(fig1, use_container_width=True)
+                    st.plotly_chart(fig1, width='stretch')
                 else:
                     st.info(
                         "No grade data available for attendance vs grade chart.")
@@ -279,7 +279,7 @@ if st.session_state.get('authentication_status'):
                             'Average Grade': 'Average Grade (%)', 'Average Sleep (hours)': 'Avg Sleep (hours)'},
                         hover_data=['Student']
                     )
-                    st.plotly_chart(fig2, use_container_width=True)
+                    st.plotly_chart(fig2, width='stretch')
                 else:
                     st.info("No sleep/grade data available.")
 
@@ -320,7 +320,7 @@ if st.session_state.get('authentication_status'):
                             'Average Stress Level': 'Avg Stress (1-5)', 'Average Sleep (hours)': 'Avg Sleep (hours)'},
                         hover_data=['Student']
                     )
-                    st.plotly_chart(fig3, use_container_width=True)
+                    st.plotly_chart(fig3, width='stretch')
                 else:
                     st.info("No stress/sleep data available.")
 

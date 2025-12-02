@@ -183,7 +183,7 @@ def render(db: Database, current_user_id: Optional[int] = None):
                             'Average Grade': 'Average Grade (%)', 'Attendance Percentile': 'Attendance Percentile'}
                     )
                     fig.update_layout(xaxis_tickangle=-45)
-                    st.plotly_chart(fig, use_container_width=True)
+                    st.plotly_chart(fig, width='stretch')
                 else:
                     st.info("No grade data available for this module.")
             else:

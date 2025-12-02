@@ -234,7 +234,7 @@ def render(db: Database, student_id: int, current_user_id: Optional[int] = None)
                         showlegend=True
                     )
 
-                st.plotly_chart(fig1, use_container_width=True)
+                st.plotly_chart(fig1, width='stretch')
 
             with col2:
                 # Chart 2: Grades over time (only show weeks with grades)
@@ -247,7 +247,7 @@ def render(db: Database, student_id: int, current_user_id: Optional[int] = None)
                     title='Average Grade Over Time',
                     markers=True
                 )
-                st.plotly_chart(fig2, use_container_width=True)
+                st.plotly_chart(fig2, width='stretch')
 
             # Chart 3: Stress over time
             col3, col4 = st.columns(2)
@@ -260,7 +260,7 @@ def render(db: Database, student_id: int, current_user_id: Optional[int] = None)
                     title='Stress Level Over Time',
                     markers=True
                 )
-                st.plotly_chart(fig3, use_container_width=True)
+                st.plotly_chart(fig3, width='stretch')
 
             with col4:
                 # Chart 4: Sleep over time
@@ -271,6 +271,6 @@ def render(db: Database, student_id: int, current_user_id: Optional[int] = None)
                     title='Sleep Hours Over Time',
                     markers=True
                 )
-                st.plotly_chart(fig4, use_container_width=True)
+                st.plotly_chart(fig4, width='stretch')
         else:
             st.info("No time-series data available - need survey data.")
