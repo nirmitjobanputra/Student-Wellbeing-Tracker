@@ -16,17 +16,13 @@ Role permissions:
 from typing import List, Optional
 from sqlalchemy.orm import Session
 
-from app.models.models import User, Student, StudentCourse, Course, Module
+from app.models.models import User
+from app.enums.user_role import UserRole
+from app.repositories.authorization_repo import AuthorizationRepo
 
 
 class AuthorizationService:
     """Service for checking authorization on student content operations."""
-
-    # Role name constants
-    ROLE_ADMIN = 'Admin'
-    ROLE_AI_DIRECTOR = 'AI Course Director'
-    ROLE_ENG_DIRECTOR = 'Engineering Course Director'
-    ROLE_WELLBEING = 'Wellbeing Officer'
 
     def __init__(self, session: Session):
         """
@@ -35,7 +31,7 @@ class AuthorizationService:
         Args:
             session: SQLAlchemy database session
         """
-        self.session = session
+        self.repo = AuthorizationRepo(session)
 
     def _get_user_role_name(self, user: Optional[User]) -> Optional[str]:
         """
@@ -53,22 +49,20 @@ class AuthorizationService:
 
     def _is_admin(self, user: Optional[User]) -> bool:
         """Check if user has Admin role."""
-        return self._get_user_role_name(user) == self.ROLE_ADMIN
+        return self._get_user_role_name(user) == UserRole.ADMIN.value
 
     def _is_course_director(self, user: Optional[User]) -> bool:
         """Check if user has any Course Director role."""
         role_name = self._get_user_role_name(user)
-        return role_name in (self.ROLE_AI_DIRECTOR, self.ROLE_ENG_DIRECTOR)
+        return role_name is not None and UserRole.is_course_director(role_name)
 
     def _is_wellbeing_officer(self, user: Optional[User]) -> bool:
         """Check if user has Wellbeing Officer role."""
-        return self._get_user_role_name(user) == self.ROLE_WELLBEING
+        return self._get_user_role_name(user) == UserRole.WELLBEING_OFFICER.value
 
     def _student_exists(self, student_id: int) -> bool:
         """Check if a student exists in the database."""
-        student = self.session.query(Student).filter_by(
-            Student_ID=student_id).first()
-        return student is not None
+        return self.repo.student_exists(student_id)
 
     def _is_student_in_user_courses(self, user: User, student_id: int) -> bool:
         """
@@ -81,21 +75,8 @@ class AuthorizationService:
         Returns:
             True if student is in user's courses, False otherwise
         """
-        # Get courses owned by this user
-        user_courses = self.session.query(
-            Course).filter_by(User_ID=user.User_ID).all()
-        course_ids = [course.Course_ID for course in user_courses]
-
-        if not course_ids:
-            return False
-
-        # Check if student is enrolled in any of these courses
-        enrollment = self.session.query(StudentCourse).filter(
-            StudentCourse.Student_ID == student_id,
-            StudentCourse.Course_ID.in_(course_ids)
-        ).first()
-
-        return enrollment is not None
+        course_ids = self.repo.get_course_ids_by_user_id(user.User_ID)
+        return self.repo.is_student_in_courses(student_id, course_ids)
 
     def can_access_student(self, user: Optional[User], student_id: int) -> bool:
         """
@@ -230,26 +211,12 @@ class AuthorizationService:
 
         # Admin and Wellbeing Officer can access all students
         if self._is_admin(user) or self._is_wellbeing_officer(user):
-            students = self.session.query(Student).all()
-            return [s.Student_ID for s in students]
+            return self.repo.get_all_student_ids()
 
         # Course Director can only access students in their courses
         if self._is_course_director(user):
-            # Get courses owned by this user
-            user_courses = self.session.query(Course).filter_by(
-                User_ID=user.User_ID
-            ).all()
-            course_ids = [course.Course_ID for course in user_courses]
-
-            if not course_ids:
-                return []
-
-            # Get students enrolled in these courses
-            enrollments = self.session.query(StudentCourse).filter(
-                StudentCourse.Course_ID.in_(course_ids)
-            ).all()
-
-            return [e.Student_ID for e in enrollments]
+            course_ids = self.repo.get_course_ids_by_user_id(user.User_ID)
+            return self.repo.get_student_ids_by_course_ids(course_ids)
 
         # Default empty list
         return []
@@ -270,26 +237,12 @@ class AuthorizationService:
 
         # Admin and Wellbeing Officer can access all modules
         if self._is_admin(user) or self._is_wellbeing_officer(user):
-            modules = self.session.query(Module).all()
-            return [m.Module_ID for m in modules]
+            return self.repo.get_all_module_ids()
 
         # Course Director can only access modules in their courses
         if self._is_course_director(user):
-            # Get courses owned by this user
-            user_courses = self.session.query(Course).filter_by(
-                User_ID=user.User_ID
-            ).all()
-            course_ids = [course.Course_ID for course in user_courses]
-
-            if not course_ids:
-                return []
-
-            # Get modules in these courses
-            modules = self.session.query(Module).filter(
-                Module.Course_ID.in_(course_ids)
-            ).all()
-
-            return [m.Module_ID for m in modules]
+            course_ids = self.repo.get_course_ids_by_user_id(user.User_ID)
+            return self.repo.get_module_ids_by_course_ids(course_ids)
 
         # Default empty list
         return []

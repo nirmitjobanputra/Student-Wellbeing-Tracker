@@ -13,6 +13,7 @@ Role permissions:
 """
 
 from app.auth.authorization_service import AuthorizationService
+from app.enums.user_role import UserRole
 from app.models.models import (
     Base, Role, User, Student, Course, StudentCourse, Survey
 )
@@ -50,10 +51,11 @@ def db_session():
 @pytest.fixture
 def roles(db_session):
     # Create all roles in the system.
-    admin_role = Role(Role_ID=1, Name='Admin')
-    ai_director_role = Role(Role_ID=2, Name='AI Course Director')
-    eng_director_role = Role(Role_ID=3, Name='Engineering Course Director')
-    wellbeing_role = Role(Role_ID=4, Name='Wellbeing Officer')
+    admin_role = Role(Role_ID=1, Name=UserRole.ADMIN.value)
+    ai_director_role = Role(Role_ID=2, Name=UserRole.AI_COURSE_DIRECTOR.value)
+    eng_director_role = Role(
+        Role_ID=3, Name=UserRole.ENGINEERING_COURSE_DIRECTOR.value)
+    wellbeing_role = Role(Role_ID=4, Name=UserRole.WELLBEING_OFFICER.value)
 
     db_session.add_all([admin_role, ai_director_role,
                        eng_director_role, wellbeing_role])
