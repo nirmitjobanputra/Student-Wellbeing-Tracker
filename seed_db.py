@@ -1,4 +1,5 @@
 from app.models.models import Base, Role, User, Course, Student, Module, StudentCourse, Survey, Assignment, AssignmentSubmission, Attendance
+from app.enums.user_role import UserRole
 import sqlite3
 import bcrypt
 from sqlalchemy.orm import sessionmaker
@@ -75,11 +76,12 @@ def init_db():
 
 def seed_initial_data(session):
     # Roles
-    admin = Role(Role_ID=1, Name='Admin')
-    ai_course_director = Role(Role_ID=2, Name='AI Course Director')
+    admin = Role(Role_ID=1, Name=UserRole.ADMIN.value)
+    ai_course_director = Role(
+        Role_ID=2, Name=UserRole.AI_COURSE_DIRECTOR.value)
     engineering_course_director = Role(
-        Role_ID=3, Name='Engineering Course Director')
-    wellbeing_officer = Role(Role_ID=4, Name='Wellbeing Officer')
+        Role_ID=3, Name=UserRole.ENGINEERING_COURSE_DIRECTOR.value)
+    wellbeing_officer = Role(Role_ID=4, Name=UserRole.WELLBEING_OFFICER.value)
     session.add_all([admin, ai_course_director,
                     engineering_course_director, wellbeing_officer])
 
