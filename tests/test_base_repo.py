@@ -1,3 +1,5 @@
+from app.models.models import Base, Assignment, Course, User, Role, Module
+from app.repositories.assignment_repo import AssignmentRepo
 import sys
 import os
 import pytest
@@ -13,9 +15,6 @@ root_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(root_dir)
 # app directory is already implicitly in path if root_dir is added, but lets be safe
 sys.path.append(os.path.join(root_dir, 'app'))
-
-from app.repositories.assignment_repo import AssignmentRepo
-from app.models.models import Base, Assignment, Course, User, Role, Module
 
 
 @pytest.fixture
@@ -88,8 +87,7 @@ def sample_assignment(sample_module):
         Assignment_ID=1,
         Module_ID=sample_module.Module_ID,
         Name='Test Assignment',
-        Deadline=datetime.now() + timedelta(days=7),
-        Assignment_UID=str(uuid.uuid4())
+        Deadline=datetime.now() + timedelta(days=7)
     )
 
 
@@ -121,7 +119,8 @@ def test_base_shouldSuccessfullyUpdate(assignment_repo, sample_assignment):
     assignment_repo.add(sample_assignment)
 
     sample_assignment.Name = 'Updated Assignment'
-    assignment_repo.update(sample_assignment)
+    assignment_repo.update(sample_assignment.Assignment_ID, sample_assignment.Module_ID,
+                           sample_assignment.Name, sample_assignment.Deadline)
 
     updated = assignment_repo.get_by_id(1)
     assert updated.Name == 'Updated Assignment'
@@ -130,7 +129,7 @@ def test_base_shouldSuccessfullyUpdate(assignment_repo, sample_assignment):
 def test_base_shouldSuccessfullyDelete(assignment_repo, sample_assignment):
     assignment_repo.add(sample_assignment)
 
-    assignment_repo.delete(sample_assignment)
+    assignment_repo.delete(sample_assignment.Assignment_ID)
 
     assert assignment_repo.get_by_id(1) is None
     assert len(assignment_repo.get_all()) == 0
@@ -157,20 +156,8 @@ def test_base_IdDoesntExistShouldReturnNone(assignment_repo):
 
 
 def test_base_deleteShouldFailIfIdDoesntExist(assignment_repo):
-    # Create an object that is NOT added to the session
-    non_existent_assignment = Assignment(
-        Assignment_ID=999,
-        Module_ID=1,
-        Name='Non Existent',
-        Deadline=datetime.now()
-    )
-
-    # SQLAlchemys delete expects an attached object or a query.
-    # If we pass a detached/transient object to session.delete(), it might raise UnmappedInstanceError
-    # if its not persisted.
-
-    with pytest.raises(InvalidRequestError):
-        assignment_repo.delete(non_existent_assignment)
+    # AssignmentRepo.delete takes an ID and returns False if not found
+    assert assignment_repo.delete(999) is False
 
 
 def test_base_addShouldFailIfForeignKeyInvalid(assignment_repo):
