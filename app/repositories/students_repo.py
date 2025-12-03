@@ -1,7 +1,7 @@
 from app.repositories.base_repo import BaseRepository
 from sqlalchemy.orm import Session
 from sqlalchemy import select
-from app.models.models import Student
+from app.models.models import Student, StudentCourse, Course
 from typing import List, Optional
 # Set up a limit of length to the name inputed
 Max_Name_Length=30
