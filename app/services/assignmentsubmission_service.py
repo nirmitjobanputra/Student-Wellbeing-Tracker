@@ -111,19 +111,6 @@ class AssignmentSubmissionService:
 
         return read_as
 
-    def read_assignmentsubmission_by_submission(self, Role:str, SubmittedTime:datetime)->List[AssignmentSubmission]:
-        if self._CRUD_Allowed(Role) is False:
-            raise PermissionError(f"Role '{Role}' is not allowed to read assignmentsubmission")
-
-        if self._valid_datetime(SubmittedTime) is None:
-            raise ValueError(f"Invalid SubmittedTime: {SubmittedTime!r}")
-
-        read_as=self.repo.read_by_submittedtime(SubmittedTime)
-        if not read_as:
-            raise LookupError(f"SubmittedTime {SubmittedTime} not found" )
-
-        return read_as
-
     def read_assignmentsubmission_before_submission(self, Role:str, SubmittedTime:datetime)->List[AssignmentSubmission]:
         if self._CRUD_Allowed(Role) is False:
             raise PermissionError(f"Role '{Role}' is not allowed to read assignmentsubmission")

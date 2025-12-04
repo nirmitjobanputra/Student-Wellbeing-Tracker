@@ -319,66 +319,6 @@ def test_read_assignmentsubmission_by_student_WO(db_session):
     with pytest.raises(PermissionError):
         CRUD_AssignmentSubmission.read_assignmentsubmission_by_student(Role='Wellbeing Officer',Student_ID=5)
 
-def test_read_assignmentsubmission_by_submission_Admin(db_session):
-    CRUD_AssignmentSubmission=AssignmentSubmissionService(db_session)
-    assert db_session.query(AssignmentSubmission).count()==0
-    CRUD_AssignmentSubmission.create_assignmentsubmission(
-        Role='Admin',
-        Assignment_ID=1,
-        Student_ID=5,
-        SubmittedTime=datetime(2025, 1, 15, 14, 0, 0),
-        GradePercentage=90.0
-    )
-    CRUD_AssignmentSubmission.create_assignmentsubmission(
-        Role='Admin',
-        Assignment_ID=2,
-        Student_ID=4,
-        SubmittedTime=datetime(2025, 1, 15, 14, 0, 0),
-        GradePercentage=90.9
-    )
-    assignmentsub_list=CRUD_AssignmentSubmission.read_assignmentsubmission_by_submission(Role='Admin',SubmittedTime=datetime(2025, 1, 15, 14, 0, 0))
-    assert len(assignmentsub_list)==2
-
-def test_read_assignmentsubmission_by_submission_CD(db_session):
-    CRUD_AssignmentSubmission=AssignmentSubmissionService(db_session)
-    assert db_session.query(AssignmentSubmission).count()==0
-    CRUD_AssignmentSubmission.create_assignmentsubmission(
-        Role='Admin',
-        Assignment_ID=1,
-        Student_ID=4,
-        SubmittedTime=datetime(2025, 1, 15, 14, 0, 0),
-        GradePercentage=90.0
-    )
-    CRUD_AssignmentSubmission.create_assignmentsubmission(
-        Role='Admin',
-        Assignment_ID=2,
-        Student_ID=5,
-        SubmittedTime=datetime(2025, 1, 15, 14, 0, 0),
-        GradePercentage=90.9
-    )
-    assignmentsub_list=CRUD_AssignmentSubmission.read_assignmentsubmission_by_submission(Role='AI Course Director',SubmittedTime=datetime(2025, 1, 15, 14, 0, 0))
-    assert len(assignmentsub_list)==2
-
-def test_read_assignmentsubmission_by_submission_WO(db_session):
-    CRUD_AssignmentSubmission=AssignmentSubmissionService(db_session)
-    assert db_session.query(AssignmentSubmission).count()==0
-    CRUD_AssignmentSubmission.create_assignmentsubmission(
-        Role='Admin',
-        Assignment_ID=1,
-        Student_ID=5,
-        SubmittedTime=datetime(2025, 1, 15, 14, 0, 0),
-        GradePercentage=90.0
-    )
-    CRUD_AssignmentSubmission.create_assignmentsubmission(
-        Role='Admin',
-        Assignment_ID=2,
-        Student_ID=4,
-        SubmittedTime=datetime(2025, 1, 15, 14, 0, 0),
-        GradePercentage=90.9
-    )
-    with pytest.raises(PermissionError):
-        CRUD_AssignmentSubmission.read_assignmentsubmission_by_submission(Role='Wellbeing Officer',SubmittedTime=datetime(2025, 1, 15, 14, 0, 0))
-
 def test_read_assignmentsubmission_before_submission_Admin(db_session):
     CRUD_AssignmentSubmission=AssignmentSubmissionService(db_session)
     assert db_session.query(AssignmentSubmission).count()==0
@@ -704,10 +644,6 @@ def test_read_assignmentsubmission_err(db_session):
         CRUD_AssignmentSubmission.read_assignmentsubmission_by_student('Admin',-1)
     with pytest.raises(LookupError):
         CRUD_AssignmentSubmission.read_assignmentsubmission_by_student('Admin',100)
-    with pytest.raises(ValueError):
-        CRUD_AssignmentSubmission.read_assignmentsubmission_by_submission('Admin',-1)
-    with pytest.raises(LookupError):
-        CRUD_AssignmentSubmission.read_assignmentsubmission_by_submission('Admin',datetime(2025, 1, 17, 14, 0, 0))
     with pytest.raises(ValueError):
         CRUD_AssignmentSubmission.read_assignmentsubmission_before_submission('Admin',-1)
     with pytest.raises(LookupError):

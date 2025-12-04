@@ -28,9 +28,6 @@ class AssignmentSubmissionRepo(BaseRepository):
     def read_by_student(self, Student_ID:int)->List[AssignmentSubmission]:
         return (self.session.query(AssignmentSubmission).filter(AssignmentSubmission.Student_ID==Student_ID).all())
 
-    def read_by_submittedtime(self, SubmittedTime:datetime)->List[AssignmentSubmission]:
-        return (self.session.query(AssignmentSubmission).filter(AssignmentSubmission.SubmittedTime==SubmittedTime).all())
-
     def read_before_submittedtime(self, SubmittedTime:datetime)->List[AssignmentSubmission]:
         return (self.session.query(AssignmentSubmission).filter(AssignmentSubmission.SubmittedTime<=SubmittedTime).all())
     
