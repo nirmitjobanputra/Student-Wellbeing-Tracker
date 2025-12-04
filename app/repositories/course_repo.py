@@ -12,7 +12,7 @@ class CourseRepo(BaseRepository):
         return self.get_by_id(Course_ID)
 
     def read_by_name(self, Name:str):
-        return self.session.query(Course).filter(Role.Name==Name).first()
+        return self.session.query(Course).filter(Course.Name==Name).first()
 
     def list_all(self):
         return self.get_all()
