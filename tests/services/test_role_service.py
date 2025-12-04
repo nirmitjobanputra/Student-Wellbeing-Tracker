@@ -32,7 +32,7 @@ def role_using(db_session):
     role1 = Role(Name='A')
     db_session.add(role1)
     db_session.commit()
-    return user1
+    return role1
     
 def test_read_role(db_session,role_using):
     CRUD_Role=RoleService(db_session)
@@ -42,9 +42,9 @@ def test_read_role(db_session,role_using):
 def test_read_role_by_name(db_session,role_using):
     CRUD_Role=RoleService(db_session)
     role=CRUD_Role.read_role_by_name('A')
-    assert user.Role_ID==role_using.Role_ID
+    assert role.Role_ID==role_using.Role_ID
 
-def test_list_role(db_session,user_using):
+def test_list_role(db_session,role_using):
     CRUD_Role=RoleService(db_session)
     role=CRUD_Role.list_role()
     assert len(role)==1
@@ -52,13 +52,13 @@ def test_list_role(db_session,user_using):
 def test_read_err(db_session):
     CRUD_Role=RoleService(db_session)
     with pytest.raises(ValueError):
-        CRUD_User.read_role(None)
+        CRUD_Role.read_role(None)
     with pytest.raises(ValueError):
-        CRUD_User.read_role(-1)
+        CRUD_Role.read_role(-1)
     with pytest.raises(LookupError):
-        CRUD_User.read_role(10000000)
+        CRUD_Role.read_role(10000000)
     with pytest.raises(ValueError):
-        CRUD_User.read_role_by_name(None)
+        CRUD_Role.read_role_by_name(None)
     with pytest.raises(LookupError):
-        CRUD_User.read_user_by_name('whatever')
+        CRUD_Role.read_role_by_name('whatever')
     
