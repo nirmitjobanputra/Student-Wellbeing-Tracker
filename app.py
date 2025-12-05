@@ -330,7 +330,16 @@ if st.session_state.get('authentication_status'):
                 st.subheader("Alert list: Students should be more aware of")
                 # ---------- Titles of Columns ----------
                 col1, col2, col3, col4, col5 = st.columns([1, 1, 1, 1, 2])  # Adjust column widths as needed
+                
+                st.subheader("Alert list: Students should be more aware of")
+                # ---------- Titles of Columns ----------
+                col1, col2, col3, col4, col5 = st.columns([1, 1, 1, 1, 2])  # Adjust column widths as needed
 
+                col1.write("No.")
+                col2.write("Student ID")
+                col3.write("Student Name")
+                col4.write("Module Name")
+                col5.write("Reason")
                 col1.write("No.")
                 col2.write("Student ID")
                 col3.write("Student Name")
@@ -344,7 +353,16 @@ if st.session_state.get('authentication_status'):
                 db_url = f"sqlite:///{db_path}"
                 db = Database(db_url)
                 session = db.Session()
+                # ---------- Display Alert list ----------
+                # Create a real SQLAlchemy session bound to the local sqlite DB
+                db_path = os.path.join(PROJECT_ROOT, 'pai_group.db')
+                db_url = f"sqlite:///{db_path}"
+                db = Database(db_url)
+                session = db.Session()
 
+                alert_service = AlertListService(session)
+                alert_items = alert_service.get_alert_list()
+                alert_reason_strings = alert_service.generate_alert_report()
                 alert_service = AlertListService(session)
                 alert_items = alert_service.get_alert_list()
                 alert_reason_strings = alert_service.generate_alert_report()
@@ -352,13 +370,25 @@ if st.session_state.get('authentication_status'):
                 # Pagination Setup
                 items_per_page = 15
                 total_pages = math.ceil(len(alert_items) / items_per_page)
+                # Pagination Setup
+                items_per_page = 15
+                total_pages = math.ceil(len(alert_items) / items_per_page)
 
+                # Hold the page in session_state
+                if "alert_page" not in st.session_state:
+                    st.session_state["alert_page"] = 1
                 # Hold the page in session_state
                 if "alert_page" not in st.session_state:
                     st.session_state["alert_page"] = 1
 
                 current_page = st.session_state["alert_page"]
+                current_page = st.session_state["alert_page"]
 
+                # Slice data for the current page
+                start = (current_page - 1) * items_per_page
+                end = start + items_per_page
+                page_alerts = alert_items[start:end]
+                page_reasons = alert_reason_strings[start:end]
                 # Slice data for the current page
                 start = (current_page - 1) * items_per_page
                 end = start + items_per_page
@@ -373,11 +403,26 @@ if st.session_state.get('authentication_status'):
                     c3.write(f"{alert.get('First_Name','')} {alert.get('Last_Name','')}")
                     c4.write(alert.get("Course_Name", ""))
                     c5.write(reason)
+                # Display rows
+                for idx, (alert, reason) in enumerate(zip(page_alerts, page_reasons), start=start+1):
+                    c1, c2, c3, c4, c5 = st.columns([1, 1, 1, 1, 2])
+                    c1.write(idx)
+                    c2.write(alert.get("Student_ID"))
+                    c3.write(f"{alert.get('First_Name','')} {alert.get('Last_Name','')}")
+                    c4.write(alert.get("Course_Name", ""))
+                    c5.write(reason)
 
                 # ---------- Pagination Buttons (bottom) ----------
                 st.markdown("---")
                 page_col1, page_col2, page_col3 = st.columns([1, 2, 1])
+                # ---------- Pagination Buttons (bottom) ----------
+                st.markdown("---")
+                page_col1, page_col2, page_col3 = st.columns([1, 2, 1])
 
+                with page_col1:
+                    if st.button("⬅ Previous Page", disabled=current_page == 1):
+                        st.session_state["alert_page"] -= 1
+                        st.rerun()
                 with page_col1:
                     if st.button("⬅ Previous Page", disabled=current_page == 1):
                         st.session_state["alert_page"] -= 1
@@ -387,7 +432,16 @@ if st.session_state.get('authentication_status'):
                     if st.button("Next Page ➡", disabled=current_page == total_pages):
                         st.session_state["alert_page"] += 1
                         st.rerun()
+                with page_col3:
+                    if st.button("Next Page ➡", disabled=current_page == total_pages):
+                        st.session_state["alert_page"] += 1
+                        st.rerun()
 
+                # Show current page info
+                page_col2.markdown(
+                    f"<div style='text-align:center; font-size:16px;'>Page {current_page} / {total_pages}</div>",
+                    unsafe_allow_html=True
+                )
                 # Show current page info
                 page_col2.markdown(
                     f"<div style='text-align:center; font-size:16px;'>Page {current_page} / {total_pages}</div>",
