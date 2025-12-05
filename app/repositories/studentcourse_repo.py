@@ -42,8 +42,3 @@ class StudentCourseRepo(BaseRepository):
             return False
         super().delete(studentcourse)
         return True
-
-    def get_all(self):
-        stmt = select(StudentCourse)
-        result = self.session.execute(stmt).scalars().all()
-        return result
