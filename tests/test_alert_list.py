@@ -25,7 +25,7 @@ class FakeStudentsRepo:
 
 class FakeSurveyRepoHighStress:
     def __init__(self, _): pass
-    def get_survey_info_within_latest_3_weeks(self, student_id):
+    def get_survey_info_within_a_few_weeks(self, student_id, weeks=3):
         # recent surveys: index 0 is latest
         return [
             SimpleNamespace(StressLevel=4, Average_Sleep_Hours=5),
@@ -35,7 +35,7 @@ class FakeSurveyRepoHighStress:
 
 class FakeSurveyRepoNoStress:
     def __init__(self, _): pass
-    def get_survey_info_within_latest_3_weeks(self, student_id):
+    def get_survey_info_within_a_few_weeks(self, student_id, weeks=3):
         return [
             SimpleNamespace(StressLevel=1, Average_Sleep_Hours=8),
             SimpleNamespace(StressLevel=1, Average_Sleep_Hours=7),
