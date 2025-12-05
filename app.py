@@ -395,11 +395,6 @@ if st.session_state.get('authentication_status'):
                     f"<div style='text-align:center; font-size:16px;'>Page {current_page} / {total_pages}</div>",
                     unsafe_allow_html=True
                 )
-                # Show current page info
-                page_col2.markdown(
-                    f"<div style='text-align:center; font-size:16px;'>Page {current_page} / {total_pages}</div>",
-                    unsafe_allow_html=True
-                )
 
     elif page == "Students":
         # Pass current user ID for authorization
