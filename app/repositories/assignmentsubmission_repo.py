@@ -74,4 +74,14 @@ class AssignmentSubmissionRepo(BaseRepository):
         self.session.commit()
         return len(assignmentsub)
 
-
+    def get_all_students_grades_with_score_below(self, score = 50) -> List: 
+        stmt = (
+            select(
+            AssignmentSubmission.Student_ID,
+            AssignmentSubmission.Assignment_ID,
+            AssignmentSubmission.SubmittedTime,
+            AssignmentSubmission.GradePercentage
+            ).where(AssignmentSubmission.GradePercentage < score)
+        )
+        results = self.session.execute(stmt).all()
+        return results
