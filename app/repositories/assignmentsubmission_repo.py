@@ -9,19 +9,6 @@ class AssignmentSubmissionRepo(BaseRepository):
     def __init__(self, session: Session):
         super().__init__(session, AssignmentSubmission)
 
-
-    def get_all_students_grade_under_50(self): 
-        stmt = (
-            select(
-            AssignmentSubmission.Student_ID,
-            AssignmentSubmission.Assignment_ID,
-            AssignmentSubmission.SubmittedTime,
-            AssignmentSubmission.GradePercentage
-            ).where(AssignmentSubmission.GradePercentage < 50)
-        )
-        results = self.session.execute(stmt).all()
-        return results
-      
     def create(self, Assignment_ID:int, Student_ID:int, SubmittedTime:datetime, GradePercentage:float)->int:
         new_assignmentsub=AssignmentSubmission( 
             Assignment_ID=Assignment_ID,
