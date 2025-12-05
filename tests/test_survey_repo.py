@@ -27,7 +27,7 @@ def test_db_session():
     session.close()
 
 # ============================================================================
-def test_get_survey_info_within_latest_3_weeks(test_db_session):
+def test_get_survey_info_within_a_few_weeks(test_db_session):
     # Arrange: prepare test data
     s1 = Survey(Survey_ID=1, Student_ID=1, Date=datetime.datetime(2023, 1, 1), StressLevel=4, AvgSleepHours=6)
     s2 = Survey(Survey_ID=2, Student_ID=1, Date=datetime.datetime(2023, 1, 2), StressLevel=5, AvgSleepHours=7)
@@ -38,7 +38,7 @@ def test_get_survey_info_within_latest_3_weeks(test_db_session):
     test_db_session.commit()
     repo = SurveyRepo(test_db_session)
     # Act
-    result = repo.get_survey_info_within_latest_3_weeks(1)
+    result = repo.get_survey_info_within_a_few_weeks(1, weeks=3)
 
     # Assert
     # Verify that only the 3 most recent surveys are returned
@@ -57,7 +57,7 @@ def test_get_survey_less_than_three(test_db_session):
     test_db_session.commit()
     repo = SurveyRepo(test_db_session)
     # Act
-    result = repo.get_survey_info_within_latest_3_weeks(1)
+    result = repo.get_survey_info_within_a_few_weeks(1, weeks=3)
 
     # Assert
     # Verify that only the 3 most recent surveys are returned
@@ -68,7 +68,7 @@ def test_get_survey_less_than_three(test_db_session):
 # Test for no survey data
 def test_get_survey_no_data(test_db_session):
     repo = SurveyRepo(test_db_session)
-    result = repo.get_survey_info_within_latest_3_weeks(1)
+    result = repo.get_survey_info_within_a_few_weeks(1, weeks=3)
     assert result == []
 
 

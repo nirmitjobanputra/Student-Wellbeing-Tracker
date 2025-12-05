@@ -25,8 +25,3 @@ class ModuleRepo(BaseRepository):
 
     def list_all(self):
         return self.get_all()
-
-    def get_sessions_count_by_module_id(self, module_id: int):
-        stmt = select(Module.Weeks, Module.SessionsPerWeek).where(Module.Module_ID == module_id)
-        result = self.session.execute(stmt).first()
-        return result

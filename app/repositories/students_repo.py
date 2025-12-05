@@ -10,6 +10,7 @@ class StudentsRepo(BaseRepository):
     def __init__(self, session: Session):
         super().__init__(session, Student)    
 
+    # For student, authorization is not necessary, any role is allowed to do CRU(Not delete), Admin could do delete
     def get_student_full_name_and_coursename_by_id(self, student_id: int) -> Student:
         stmt = (
             select(Student.First_Name, Student.Last_Name, Course.Name.label("Course_Name"))
@@ -18,7 +19,8 @@ class StudentsRepo(BaseRepository):
             .where(Student.Student_ID == student_id)
         )
         result = self.session.execute(stmt).first()
-        return result    # For student, authorization is not necessary, any role is allowed to do CRU(Not delete), Admin could do delete
+        return result
+    
     # Important refactor: move all the code to service except the CRUD framework in repo
     def create(self, first_name:str, last_name:str)->Optional[int]:
         student=Student(First_Name=first_name.strip(), Last_Name=last_name.strip())

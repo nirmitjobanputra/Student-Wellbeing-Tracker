@@ -27,7 +27,7 @@ def test_db_session():
     session.close()
 
 # ============================================================================
-def test_get_all_students_grade_under_50(test_db_session):
+def test_get_all_students_grades_with_score_below(test_db_session):
     # Arrange: prepare test data
     as1 = AssignmentSubmission(AssignmentSubmission_ID=1, Assignment_ID=1, Student_ID=1, SubmittedTime=datetime.datetime.now(), GradePercentage=40)
     as2 = AssignmentSubmission(AssignmentSubmission_ID=2, Assignment_ID=1, Student_ID=2, SubmittedTime=datetime.datetime.now(), GradePercentage=90)
@@ -38,7 +38,7 @@ def test_get_all_students_grade_under_50(test_db_session):
     test_db_session.commit()
     repo = AssignmentSubmissionRepo(test_db_session)
     # Act
-    result = repo.get_all_students_grade_under_50()
+    result = repo.get_all_students_grades_with_score_below(50)
     # Assert
     # Verify that Module_ID, Total Sessions, max Week are correct
     assert result is not None

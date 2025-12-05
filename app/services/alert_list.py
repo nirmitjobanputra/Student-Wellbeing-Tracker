@@ -9,8 +9,6 @@ from sqlalchemy.orm import Session
 
 class AlertListService:
 
-    
-
     def __init__(self, session: Session):
         self.session = session
         self.students_repo = StudentsRepo(session)
@@ -37,7 +35,7 @@ class AlertListService:
     def add_students_in_high_stresslevel_and_low_sleep_to_alertlist(self):
         for student in self.AllStudentCourses:
             # Find recent 3 weeks survey data for each student
-            recent_surveys = self.survey_repo.get_survey_info_within_latest_3_weeks(student.Student_ID)
+            recent_surveys = self.survey_repo.get_survey_info_within_a_few_weeks(student.Student_ID, weeks=3)
             Average_Sleep_Hours_Count = []
             Stess_Level_Flag = False
             Average_Sleep_Hours_Flag = False
@@ -106,7 +104,7 @@ class AlertListService:
     def add_students_in_low_grade(self):
         # get all students' assignment submission data
         assignment_repo = AssignmentSubmissionRepo(self.session)
-        AllLowGradeData = assignment_repo.get_all_students_grade_under_50()
+        AllLowGradeData = assignment_repo.get_all_students_grades_with_score_below(50)
         for record in AllLowGradeData:
             if record.GradePercentage < 50:
                 if any(alert['Student_ID'] == record.Student_ID for alert in self.Alertlist):
