@@ -10,11 +10,11 @@ import yaml
 from yaml.loader import SafeLoader
 import sys
 import os
+import pandas as pd
+import plotly.express as px
 import math
 from app.services.alert_list import AlertListService
 from app.db.database import Database
-import pandas as pd
-import plotly.express as px
 
 # Ensure project root is on sys.path for imports
 PROJECT_ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -395,6 +395,7 @@ if st.session_state.get('authentication_status'):
                     f"<div style='text-align:center; font-size:16px;'>Page {current_page} / {total_pages}</div>",
                     unsafe_allow_html=True
                 )
+
 
     elif page == "Students":
         # Pass current user ID for authorization
