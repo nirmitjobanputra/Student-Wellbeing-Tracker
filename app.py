@@ -396,6 +396,11 @@ if st.session_state.get('authentication_status'):
                     unsafe_allow_html=True
                 )
 
+                try:
+                    session.close()
+                except Exception:
+                    pass
+
 
     elif page == "Students":
         # Pass current user ID for authorization
