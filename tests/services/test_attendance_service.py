@@ -131,29 +131,25 @@ def test_read_attendance_err(db_session):
     CRUD_Attendance.create_attendance(Module_ID=2,Student_ID=2,Week=3,SessionsAttended=0)
     CRUD_Attendance.create_attendance(Module_ID=2,Student_ID=3,Week=4,SessionsAttended=2)
     
-    with pytest.raises(LookupError):
-        CRUD_Attendance.read_attendance_by_module(Module_ID=100)#non-exist
+    assert CRUD_Attendance.read_attendance_by_module(Module_ID=100) is None#non-exist
     with pytest.raises(ValueError):
         CRUD_Attendance.read_attendance_by_module(Module_ID=None)#empty
     with pytest.raises(ValueError):
         CRUD_Attendance.read_attendance_by_module(Module_ID=-1)#negative
     
-    with pytest.raises(LookupError):
-        CRUD_Attendance.read_attendance_by_student(Student_ID=100)#non-exist
+    assert CRUD_Attendance.read_attendance_by_student(Student_ID=100) is None#non-exist
     with pytest.raises(ValueError):
         CRUD_Attendance.read_attendance_by_student(Student_ID=None)#empty
     with pytest.raises(ValueError):
         CRUD_Attendance.read_attendance_by_student(Student_ID=-1)#negative
     
-    with pytest.raises(LookupError):
-        CRUD_Attendance.read_attendance_by_week(Week=1)#non-exist
+    assert CRUD_Attendance.read_attendance_by_week(Week=1) is None#non-exist
     with pytest.raises(ValueError):
         CRUD_Attendance.read_attendance_by_week(Week=None)#empty
     with pytest.raises(ValueError):
         CRUD_Attendance.read_attendance_by_week(Week=-1)#negative
     
-    with pytest.raises(LookupError):
-        CRUD_Attendance.read_attendance(Attendance_ID=100)#non-exist
+    assert CRUD_Attendance.read_attendance(Attendance_ID=100) is None#non-exist
     with pytest.raises(ValueError):
         CRUD_Attendance.read_attendance(Attendance_ID=None)#empty
     with pytest.raises(ValueError):
@@ -250,8 +246,8 @@ def test_delete_attendance(db_session):
     assert attendance is not None
     delete_attendance=CRUD_Attendance.delete_attendance(Attendance_ID=new_attend_create)
     assert delete_attendance is True
-    with pytest.raises(LookupError):
-        CRUD_Attendance.read_attendance(Attendance_ID=new_attend_create)
+    attendance=CRUD_Attendance.read_attendance(Attendance_ID=new_attend_create)
+    assert attendance is None
 
 def test_delete_attendance_by_module(db_session):
     CRUD_Attendance=AttendanceService(db_session)

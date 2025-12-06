@@ -73,8 +73,7 @@ class AttendanceService:
 
         attendance_read = self.repo.read(Attendance_ID)
         if not attendance_read:
-            raise LookupError(f"Attendance ID {Attendance_ID} not found")
-
+            return None
         return attendance_read
 
     def read_attendance_by_module(self, Module_ID: int) -> Optional[List[Attendance]]:
@@ -83,7 +82,7 @@ class AttendanceService:
 
         attendance_read = self.repo.read_by_module(Module_ID)
         if not attendance_read:
-            raise LookupError(f"Module ID {Module_ID} not found")
+            return None
 
         return attendance_read
 
@@ -93,7 +92,7 @@ class AttendanceService:
 
         attendance_read = self.repo.read_by_student(Student_ID)
         if not attendance_read:
-            raise LookupError(f"Student ID {Student_ID} not found")
+            return None
 
         return attendance_read
 
@@ -103,7 +102,7 @@ class AttendanceService:
 
         attendance_read = self.repo.read_by_week(Week)
         if not attendance_read:
-            raise LookupError(f"Week {Week} not found")
+            return None
 
         return attendance_read
 
