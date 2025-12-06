@@ -228,8 +228,8 @@ def test_delete_survey_admin(db_session):
     assert survey is not None
     delete_survey=CRUD_Survey.delete_survey(Role='Admin',Survey_ID=new_sur_delete)
     assert delete_survey is True
-    with pytest.raises(LookupError):
-        CRUD_Survey.read_survey(Role='Admin', Survey_ID=new_sur_delete)
+    survey=CRUD_Survey.read_survey(Role='Admin',Survey_ID=new_sur_delete)
+    assert survey is None
     
 def test_delete_survey_WO(db_session):
     CRUD_Survey=SurveyService(db_session)

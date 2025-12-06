@@ -55,9 +55,9 @@ def test_read_err(db_session):
         CRUD_Course.read_course(None)
     with pytest.raises(ValueError):
         CRUD_Course.read_course(-1)
-    with pytest.raises(LookupError):
-        CRUD_Course.read_course(10000000)
+    
+    assert CRUD_Course.read_course(10000000) is None
     with pytest.raises(ValueError):
         CRUD_Course.read_course_by_name(None)
-    with pytest.raises(LookupError):
-        CRUD_Course.read_course_by_name('whatever')
+        
+    assert CRUD_Course.read_course_by_name('whatever') is None

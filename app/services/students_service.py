@@ -49,7 +49,7 @@ class StudentService:
             raise ValueError(f"Invalid student_id: {student_id!r}")
         student = self.repo.read_by_id(student_id)
         if student is None:
-            raise LookupError(f"Student with id {student_id} not found")
+            return None
         return student
 
     def update_student(self, student_id: int, first_name: str, last_name: str) -> Optional[int]:

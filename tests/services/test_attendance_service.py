@@ -130,24 +130,28 @@ def test_read_attendance_err(db_session):
     assert db_session.query(Attendance).count()==0
     CRUD_Attendance.create_attendance(Module_ID=2,Student_ID=2,Week=3,SessionsAttended=0)
     CRUD_Attendance.create_attendance(Module_ID=2,Student_ID=3,Week=4,SessionsAttended=2)
+    
     with pytest.raises(LookupError):
         CRUD_Attendance.read_attendance_by_module(Module_ID=100)#non-exist
     with pytest.raises(ValueError):
         CRUD_Attendance.read_attendance_by_module(Module_ID=None)#empty
     with pytest.raises(ValueError):
         CRUD_Attendance.read_attendance_by_module(Module_ID=-1)#negative
+    
     with pytest.raises(LookupError):
         CRUD_Attendance.read_attendance_by_student(Student_ID=100)#non-exist
     with pytest.raises(ValueError):
         CRUD_Attendance.read_attendance_by_student(Student_ID=None)#empty
     with pytest.raises(ValueError):
         CRUD_Attendance.read_attendance_by_student(Student_ID=-1)#negative
+    
     with pytest.raises(LookupError):
         CRUD_Attendance.read_attendance_by_week(Week=1)#non-exist
     with pytest.raises(ValueError):
         CRUD_Attendance.read_attendance_by_week(Week=None)#empty
     with pytest.raises(ValueError):
         CRUD_Attendance.read_attendance_by_week(Week=-1)#negative
+    
     with pytest.raises(LookupError):
         CRUD_Attendance.read_attendance(Attendance_ID=100)#non-exist
     with pytest.raises(ValueError):

@@ -46,7 +46,7 @@ class StudentCourseService:
             
         studentcourse_read=self.repo.read(StudentCourse_ID)
         if not studentcourse_read  :
-            raise LookupError(f"StudentCourse ID {StudentCourse_ID} not found" )
+            return None
             
         return studentcourse_read
 
@@ -56,7 +56,7 @@ class StudentCourseService:
             
         studentcourse_read=self.repo.read_by_course(Course_ID)
         if not studentcourse_read  :
-            raise LookupError(f"Course ID {Course_ID} not found" )
+            return None
             
         return studentcourse_read
 
@@ -66,7 +66,7 @@ class StudentCourseService:
             
         studentcourse_read=self.repo.read_by_student(Student_ID)
         if not studentcourse_read  :
-            raise LookupError(f"Student ID {Student_ID} not found" )
+            return None
             
         return studentcourse_read
 

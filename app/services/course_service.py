@@ -25,7 +25,7 @@ class CourseService:
              raise ValueError(f"Invalid Course_ID: {Course_ID!r}")
         course=self.repo.read(Course_ID)
         if course is None:
-            raise LookupError(f"Course with id {Course_ID} not found")
+            return None
         return course
 
     def read_course_by_name(self, Name:str)->Optional[List[Course]]:
@@ -33,7 +33,7 @@ class CourseService:
              raise ValueError(f"Invalid name: {Name!r}")
         course=self.repo.read_by_name(Name)
         if course is None :
-            raise LookupError(f"Course with name {Name} not found")
+           return None
         return course
 
     def list_course(self)->Course:

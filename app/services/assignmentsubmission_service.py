@@ -81,8 +81,7 @@ class AssignmentSubmissionService:
 
         read_as=self.repo.read(AssignmentSubmission_ID)
         if not read_as:
-            raise LookupError(f"AssignmentSubmission ID {AssignmentSubmission_ID} not found" )
-
+            return None
         return read_as
 
     def read_assignmentsubmission_by_assignment(self, Role:str, Assignment_ID:int)->List[AssignmentSubmission]:
@@ -94,7 +93,7 @@ class AssignmentSubmissionService:
 
         read_as=self.repo.read_by_assignment(Assignment_ID)
         if not read_as:
-            raise LookupError(f"Assignment ID {Assignment_ID} not found" )
+            return None
 
         return read_as
 
@@ -107,7 +106,7 @@ class AssignmentSubmissionService:
 
         read_as=self.repo.read_by_student(Student_ID)
         if not read_as:
-            raise LookupError(f"Student_ID {Student_ID} not found" )
+            return None
 
         return read_as
 
@@ -120,7 +119,7 @@ class AssignmentSubmissionService:
 
         read_as= self.repo.read_before_submittedtime(SubmittedTime)
         if not read_as:
-            raise LookupError(f"SubmittedTime {SubmittedTime} not found" )
+            return None
 
         return read_as
             
@@ -133,8 +132,7 @@ class AssignmentSubmissionService:
 
         read_as=self.repo.read_after_submittedtime(SubmittedTime)
         if not read_as:
-            raise LookupError(f"SubmittedTime {SubmittedTime} not found" )
-
+            return None
         return read_as
 
     def read_assignmentsubmission_by_grade(self, Role:str, GradePercentage:float)->List[AssignmentSubmission]:
@@ -146,7 +144,7 @@ class AssignmentSubmissionService:
 
         read_as=self.repo.read_by_grade(GradePercentage)
         if not read_as:
-            raise LookupError(f"GradePercentage {GradePercentage} not found" )
+            return None
 
         return read_as
 
@@ -159,7 +157,7 @@ class AssignmentSubmissionService:
 
         read_as=self.repo.read_lower_grade(GradePercentage)
         if not read_as:
-            raise LookupError(f"GradePercentage {GradePercentage} not found" )
+            return None
 
         return read_as
 
@@ -172,7 +170,7 @@ class AssignmentSubmissionService:
 
         read_as=self.repo.read_higher_grade(GradePercentage)
         if not read_as:
-            raise LookupError(f"GradePercentage {GradePercentage} not found" )
+            return None
 
         return read_as
 

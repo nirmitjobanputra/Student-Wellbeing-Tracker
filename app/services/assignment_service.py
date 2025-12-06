@@ -73,7 +73,7 @@ class AssignmentService:
 
         assignment_read = self.repo.read(Assignment_ID)
         if assignment_read is None:
-            raise LookupError(f"Assignment ID {Assignment_ID} not found")
+            return None
 
         return assignment_read
 

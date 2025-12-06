@@ -634,36 +634,38 @@ def test_read_assignmentsubmission_err(db_session):
         CRUD_AssignmentSubmission.read_assignmentsubmission('Wellbeing Officer',err)
     with pytest.raises(ValueError):
         CRUD_AssignmentSubmission.read_assignmentsubmission('Admin',-1)
-    with pytest.raises(LookupError):
-        CRUD_AssignmentSubmission.read_assignmentsubmission('Admin',100)
+    
+    assert CRUD_AssignmentSubmission.read_assignmentsubmission('Admin',100) is None
     with pytest.raises(ValueError):
         CRUD_AssignmentSubmission.read_assignmentsubmission_by_assignment('Admin',-1)
-    with pytest.raises(LookupError):
-        CRUD_AssignmentSubmission.read_assignmentsubmission_by_assignment('Admin',100)
+    
+    assert CRUD_AssignmentSubmission.read_assignmentsubmission_by_assignment('Admin',100) is None
+    
     with pytest.raises(ValueError):
         CRUD_AssignmentSubmission.read_assignmentsubmission_by_student('Admin',-1)
-    with pytest.raises(LookupError):
-        CRUD_AssignmentSubmission.read_assignmentsubmission_by_student('Admin',100)
+    
+    assert CRUD_AssignmentSubmission.read_assignmentsubmission_by_student('Admin',100) is None
     with pytest.raises(ValueError):
         CRUD_AssignmentSubmission.read_assignmentsubmission_before_submission('Admin',-1)
-    with pytest.raises(LookupError):
-        CRUD_AssignmentSubmission.read_assignmentsubmission_before_submission('Admin',datetime(2025, 1, 13, 14, 0, 0))
+    
+    assert CRUD_AssignmentSubmission.read_assignmentsubmission_before_submission('Admin',datetime(2025, 1, 13, 14, 0, 0)) is None
     with pytest.raises(ValueError):
         CRUD_AssignmentSubmission.read_assignmentsubmission_after_submission('Admin',-1)
-    with pytest.raises(LookupError):
-        CRUD_AssignmentSubmission.read_assignmentsubmission_after_submission('Admin',datetime(2025, 1, 17, 14, 0, 0))
+    
+    assert CRUD_AssignmentSubmission.read_assignmentsubmission_after_submission('Admin',datetime(2025, 1, 17, 14, 0, 0)) is None
     with pytest.raises(ValueError):
         CRUD_AssignmentSubmission.read_assignmentsubmission_by_grade('Admin',-1)
-    with pytest.raises(LookupError):
-        CRUD_AssignmentSubmission.read_assignmentsubmission_by_grade('Admin',90.0)
+    
+    assert CRUD_AssignmentSubmission.read_assignmentsubmission_by_grade('Admin',90.0) is None
     with pytest.raises(ValueError):
         CRUD_AssignmentSubmission.read_assignmentsubmission_lower_grade('Admin',-1)
-    with pytest.raises(LookupError):
-        CRUD_AssignmentSubmission.read_assignmentsubmission_lower_grade('Admin',88.0)
+    
+    assert CRUD_AssignmentSubmission.read_assignmentsubmission_lower_grade('Admin',88.0) is None
+    
     with pytest.raises(ValueError):
         CRUD_AssignmentSubmission.read_assignmentsubmission_higher_grade('Admin',-1)
-    with pytest.raises(LookupError):
-        CRUD_AssignmentSubmission.read_assignmentsubmission_higher_grade('Admin',98)
+    
+    assert CRUD_AssignmentSubmission.read_assignmentsubmission_higher_grade('Admin',98) is None
 
 def test_update_assignmentsubmission_admin(db_session):
     CRUD_AssignmentSubmission=AssignmentSubmissionService(db_session)
@@ -808,8 +810,8 @@ def test_delete_assignmentsubmission_admin(db_session):
     assert assignsub is not None
     delete_assignsub=CRUD_AssignmentSubmission.delete_assignmentsubmission(Role='Admin', AssignmentSubmission_ID=new_assignsub_create)
     assert delete_assignsub is True
-    with pytest.raises(LookupError):
-        CRUD_AssignmentSubmission.read_assignmentsubmission(Role='Admin',AssignmentSubmission_ID=new_assignsub_create)
+    assignsub=CRUD_AssignmentSubmission.read_assignmentsubmission(Role='Admin',AssignmentSubmission_ID=new_assignsub_create)
+    assert assignsub is None
 
 def test_delete_assignmentsubmission_CD(db_session):
     CRUD_AssignmentSubmission=AssignmentSubmissionService(db_session)
@@ -825,8 +827,8 @@ def test_delete_assignmentsubmission_CD(db_session):
     assert assignsub is not None
     delete_assignsub=CRUD_AssignmentSubmission.delete_assignmentsubmission(Role='AI Course Director', AssignmentSubmission_ID=new_assignsub_create)
     assert delete_assignsub is True
-    with pytest.raises(LookupError):
-        CRUD_AssignmentSubmission.read_assignmentsubmission(Role='Admin',AssignmentSubmission_ID=new_assignsub_create)
+    assignsub=CRUD_AssignmentSubmission.read_assignmentsubmission(Role='Admin',AssignmentSubmission_ID=new_assignsub_create)
+    assert assignsub is None
 
 def test_delete_assignmentsubmission_WO(db_session):
     CRUD_AssignmentSubmission=AssignmentSubmissionService(db_session)

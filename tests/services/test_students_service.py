@@ -127,8 +127,8 @@ def test_delete_student_admin(db_session):
     assert student is not None
     delete_student=CRUD_Student.delete_student('Admin',new_student_delete)
     assert delete_student is True
-    with pytest.raises(LookupError):
-        CRUD_Student.read_student(new_student_delete)
+    student=CRUD_Student.read_student(new_student_delete)
+    assert student is None
 
 def test_delete_student_others(db_session):
     CRUD_Student=StudentService(db_session)

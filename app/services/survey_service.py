@@ -71,7 +71,7 @@ class SurveyService:
             raise ValueError(f"Invalid Survey_ID: {Survey_ID!r}")
         survey=self.repo.read(Survey_ID)
         if survey is None:
-            raise LookupError(f"Survey with id {Survey_ID} not found")
+            return None
         return survey
         
     def read_survey_with_student_ID(self, Role:str, Student_ID:int)->Optional[Survey]:
