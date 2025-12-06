@@ -17,7 +17,7 @@ import os
 root_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, root_dir)
 
-from app.models.models import Base, Role, User
+from app.models.models import Base, User
 from app.auth.auth_service import AuthService
 from seed_db import seed_data, TEST_CREDENTIALS
 

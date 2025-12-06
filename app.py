@@ -12,6 +12,9 @@ import sys
 import os
 import pandas as pd
 import plotly.express as px
+import math
+from app.services.alert_list import AlertListService
+from app.db.database import Database
 
 # Ensure project root is on sys.path for imports
 PROJECT_ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -323,6 +326,81 @@ if st.session_state.get('authentication_status'):
                     st.plotly_chart(fig3, width='stretch')
                 else:
                     st.info("No stress/sleep data available.")
+                
+                st.subheader("Alert list: Students should be more aware of")
+                # ---------- Titles of Columns ----------
+                col1, col2, col3, col4, col5 = st.columns([1, 1, 1, 1, 2])  # Adjust column widths as needed
+                col1.write("No.")
+                col2.write("Student ID")
+                col3.write("Student Name")
+                col4.write("Module Name")
+                col5.write("Reason")
+
+
+                # ---------- Display Alert list ----------
+                # Create a real SQLAlchemy session bound to the local sqlite DB
+                db_path = os.path.join(PROJECT_ROOT, 'pai_group.db')
+                db_url = f"sqlite:///{db_path}"
+                db = Database(db_url)
+                session = db.Session()
+
+                alert_service = AlertListService(session)
+                alert_items = alert_service.get_alert_list()
+                alert_reason_strings = alert_service.generate_alert_report()
+                alert_service = AlertListService(session)
+                alert_items = alert_service.get_alert_list()
+                alert_reason_strings = alert_service.generate_alert_report()
+
+                # Pagination Setup
+                items_per_page = 15
+                total_pages = math.ceil(len(alert_items) / items_per_page)
+
+                # Hold the page in session_state
+                if "alert_page" not in st.session_state:
+                    st.session_state["alert_page"] = 1
+
+                current_page = st.session_state["alert_page"]
+
+                # Slice data for the current page
+                start = (current_page - 1) * items_per_page
+                end = start + items_per_page
+                page_alerts = alert_items[start:end]
+                page_reasons = alert_reason_strings[start:end]
+
+                # Display rows
+                for idx, (alert, reason) in enumerate(zip(page_alerts, page_reasons), start=start+1):
+                    c1, c2, c3, c4, c5 = st.columns([1, 1, 1, 1, 2])
+                    c1.write(idx)
+                    c2.write(alert.get("Student_ID"))
+                    c3.write(f"{alert.get('First_Name','')} {alert.get('Last_Name','')}")
+                    c4.write(alert.get("Course_Name", ""))
+                    c5.write(reason)
+                
+                # ---------- Pagination Buttons (bottom) ----------
+                st.markdown("---")
+                page_col1, page_col2, page_col3 = st.columns([1, 2, 1])
+
+                with page_col1:
+                    if st.button("⬅ Previous Page", disabled=current_page == 1):
+                        st.session_state["alert_page"] -= 1
+                        st.rerun()
+
+                with page_col3:
+                    if st.button("Next Page ➡", disabled=current_page == total_pages):
+                        st.session_state["alert_page"] += 1
+                        st.rerun()
+
+                # Show current page info
+                page_col2.markdown(
+                    f"<div style='text-align:center; font-size:16px;'>Page {current_page} / {total_pages}</div>",
+                    unsafe_allow_html=True
+                )
+
+                try:
+                    session.close()
+                except Exception:
+                    pass
+
 
     elif page == "Students":
         # Pass current user ID for authorization
@@ -338,6 +416,7 @@ if st.session_state.get('authentication_status'):
         # Pass current user ID for authorization
         current_user_id = st.session_state.get('current_user_id')
         student.render(db, st.session_state.student_id, current_user_id)
+
 
 elif st.session_state.get('authentication_status') is False:
     # Failed login attempt
