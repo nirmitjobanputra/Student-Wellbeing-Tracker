@@ -1,8 +1,8 @@
-from app.models.models import Student, Course, Module, Attendance, AssignmentSubmission, Assignment, Survey, User
+from app.models.models import Student, Module, Attendance, AssignmentSubmission, Assignment, Survey, User
 from app.services.student_analytics_service import StudentAnalyticsService
 from app.views import students, modules, student
 from app.db.database import Database
-from app.auth.auth_service import AuthService
+from app.services.authorization_service import AuthorizationService
 from app.repositories.user_repo import UserRepo
 import streamlit as st
 import streamlit_authenticator as stauth
@@ -43,12 +43,6 @@ db = get_database()
 # Load Authentication Configuration
 
 
-@st.cache_resource
-def get_auth_service():
-    """Get cached AuthService instance."""
-    return AuthService()
-
-
 @st.cache_data
 def load_cookie_config():
     """Load cookie settings from config.yaml."""
@@ -59,17 +53,18 @@ def load_cookie_config():
 
 
 @st.cache_data(ttl=300)  # Cache for 5 minutes
-def get_credentials(_auth_service):
+def get_credentials():
     """Get cached credentials from database."""
-    return _auth_service.build_credentials_config()
+    with db.get_session() as session:
+        auth_service = AuthorizationService(session)
+        return auth_service.build_credentials_config()
 
 
-# Initialize auth service and load configs
-auth_service = get_auth_service()
+# Load configs
 cookie_config = load_cookie_config()
 
 # Build credentials from database (cached)
-credentials = get_credentials(auth_service)
+credentials = get_credentials()
 
 # Create Authenticator
 authenticator = stauth.Authenticate(
@@ -98,7 +93,12 @@ if st.session_state.get('authentication_status'):
     roles = st.session_state.get('roles', [])
 
     # Get the user's role (first role in the list)
-    user_role = roles[0] if roles else auth_service.get_user_role(username)
+    if roles:
+        user_role = roles[0]
+    else:
+        with db.get_session() as session:
+            auth_service = AuthorizationService(session)
+            user_role = auth_service.get_user_role(username)
 
     # Store role in session state for dashboard routing
     st.session_state['user_role'] = user_role
@@ -425,14 +425,3 @@ elif st.session_state.get('authentication_status') is False:
 elif st.session_state.get('authentication_status') is None:
     # No login attempt yet
     st.warning('Please enter your email and password to login')
-
-    # Show available test credentials (remove in production)
-    with st.expander("Test Credentials (Development Only)"):
-        st.markdown("""
-        | Email | Password | Role |
-        |-------|----------|------|
-        | `admin@warwick.ac.uk` | `admin123` | Admin |
-        | `ai.director@warwick.ac.uk` | `director123` | AI Course Director |
-        | `eng.director@warwick.ac.uk` | `director123` | Engineering Course Director |
-        | `wellbeing@warwick.ac.uk` | `wellbeing123` | Wellbeing Officer |
-        """)

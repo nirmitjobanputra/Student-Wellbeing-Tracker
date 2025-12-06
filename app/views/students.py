@@ -17,11 +17,11 @@ import streamlit as st
 import pandas as pd
 from typing import Optional
 from app.db.database import Database
-from app.models.models import Student, Course, StudentCourse, User
-from app.repositories.students_repo import StudentsRepo
-from app.repositories.course_repo import CourseRepo
-from app.repositories.studentcourse_repo import StudentCourseRepo
-from app.auth.authorization_service import AuthorizationService
+from app.services.students_service import StudentService
+from app.services.course_service import CourseService
+from app.services.studentcourse_service import StudentCourseService
+from app.services.authorization_service import AuthorizationService
+from app.services.user_service import UserService
 
 
 def render(db: Database, current_user_id: Optional[int] = None):
@@ -32,9 +32,11 @@ def render(db: Database, current_user_id: Optional[int] = None):
         # Fetch user within this session to avoid detached instance error
         current_user = None
         if current_user_id is not None:
-            current_user = session.query(User).filter(
-                User.User_ID == current_user_id
-            ).first()
+            user_service = UserService(session)
+            try:
+                current_user = user_service.read_user(current_user_id)
+            except LookupError:
+                current_user = None
 
         auth_service = AuthorizationService(session)
         can_create = auth_service.can_create_student(current_user)
@@ -49,10 +51,10 @@ def render(db: Database, current_user_id: Optional[int] = None):
                 with col2:
                     last_name = st.text_input("Last Name")
 
-                # Load courses for selection using repository
+                # Load courses for selection using service
                 with db.get_session() as session:
-                    course_repo = CourseRepo(session)
-                    courses = course_repo.get_all()
+                    course_service = CourseService(session)
+                    courses = course_service.list_course()
                     course_options = {c.Name: c.Course_ID for c in courses}
 
                 selected_courses = st.multiselect(
@@ -69,43 +71,46 @@ def render(db: Database, current_user_id: Optional[int] = None):
                         # Fetch user within this session
                         current_user = None
                         if current_user_id is not None:
-                            current_user = session.query(User).filter(
-                                User.User_ID == current_user_id
-                            ).first()
+                            user_service = UserService(session)
+                            try:
+                                current_user = user_service.read_user(
+                                    current_user_id)
+                            except LookupError:
+                                current_user = None
 
                         auth_service = AuthorizationService(session)
                         if not auth_service.can_create_student(current_user):
                             st.error(
                                 "You do not have permission to create students.")
                         elif first_name and last_name:
-                            student_repo = StudentsRepo(session)
-                            studentcourse_repo = StudentCourseRepo(session)
+                            student_service = StudentService(session)
+                            student_course_service = StudentCourseService(
+                                session)
 
-                            # Create and add new student using repository
-                            new_student = Student(
-                                First_Name=first_name,
-                                Last_Name=last_name
-                            )
-                            session.add(new_student)
-                            session.flush()  # Get the student ID before enrollments
-
-                            # Enroll student in selected courses using repository
-                            for course_name in selected_courses:
-                                course_id = course_options[course_name]
-                                student_course = StudentCourse(
-                                    Student_ID=new_student.Student_ID,
-                                    Course_ID=course_id
+                            # Create and add new student using service
+                            try:
+                                new_student_id = student_service.create_student(
+                                    first_name, last_name
                                 )
-                                session.add(student_course)
 
-                            session.commit()
+                                # Enroll student in selected courses using service
+                                for course_name in selected_courses:
+                                    course_id = course_options[course_name]
+                                    student_course_service.create_studentcourse(
+                                        Course_ID=course_id,
+                                        Student_ID=new_student_id
+                                    )
 
-                            st.success(
-                                f"Student '{first_name} {last_name}' added successfully!")
-                            if selected_courses:
+                                session.commit()
+
                                 st.success(
-                                    f"Enrolled in: {', '.join(selected_courses)}")
-                            st.rerun()
+                                    f"Student '{first_name} {last_name}' added successfully!")
+                                if selected_courses:
+                                    st.success(
+                                        f"Enrolled in: {', '.join(selected_courses)}")
+                                st.rerun()
+                            except ValueError as e:
+                                st.error(f"Error creating student: {e}")
                         else:
                             st.error(
                                 "Please fill in both first name and last name.")
@@ -115,16 +120,18 @@ def render(db: Database, current_user_id: Optional[int] = None):
         # Fetch user within this session
         current_user = None
         if current_user_id is not None:
-            current_user = session.query(User).filter(
-                User.User_ID == current_user_id
-            ).first()
+            user_service = UserService(session)
+            try:
+                current_user = user_service.read_user(current_user_id)
+            except LookupError:
+                current_user = None
 
         auth_service = AuthorizationService(session)
         accessible_student_ids = auth_service.get_accessible_students(
             current_user)
 
-        student_repo = StudentsRepo(session)
-        all_students = student_repo.get_all()
+        student_service = StudentService(session)
+        all_students = student_service.get_all_students()
 
         # Filter to only accessible students
         students_list = [

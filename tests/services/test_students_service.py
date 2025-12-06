@@ -67,8 +67,10 @@ def test_list_students(db_session):
     list_id=[]
     list_id.append(CRUD_Student.create_student('List1','List1'))
     list_id.append(CRUD_Student.create_student('List2','List2'))
-    student_list=CRUD_Student.list_student()
-    assert len(list_id)==2
+    student_list=CRUD_Student.get_all_students()
+    assert len(list_id)==len(student_list)
+    for i in range(len(list_id)):
+        assert list_id[i]==student_list[i].Student_ID
     
 
 #Testing updating student information to memory database

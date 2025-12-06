@@ -12,7 +12,7 @@ Role permissions:
 - Wellbeing Officer: Read-only access to student wellbeing data (surveys)
 """
 
-from app.auth.authorization_service import AuthorizationService
+from app.services.authorization_service import AuthorizationService
 from app.enums.user_role import UserRole
 from app.models.models import (
     Base, Role, User, Student, Course, StudentCourse, Survey
