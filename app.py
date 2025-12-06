@@ -13,7 +13,7 @@ import os
 import pandas as pd
 import plotly.express as px
 import math
-from app.services.alert_list import AlertListService
+from app.services.alert_list_service import AlertListService
 from app.db.database import Database
 
 # Ensure project root is on sys.path for imports
