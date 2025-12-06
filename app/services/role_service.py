@@ -25,7 +25,7 @@ class RoleService:
              raise ValueError(f"Invalid Role_ID: {Role_ID!r}")
         role=self.repo.read(Role_ID)
         if role is None:
-            raise LookupError(f"Role with id {Role_ID} not found")
+            return None
         return role
 
     def read_role_by_name(self, Name:str)->Optional[List[Role]]:
@@ -33,7 +33,7 @@ class RoleService:
              raise ValueError(f"Invalid name: {Name!r}")
         role=self.repo.read_by_name(Name)
         if role is None :
-            raise LookupError(f"Role with name {Name} not found")
+            return None
         return role
 
     def list_role(self)->Role:

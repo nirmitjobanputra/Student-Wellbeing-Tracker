@@ -74,28 +74,28 @@ def test_read_err(db_session):
         CRUD_Module.read_module(None)
     with pytest.raises(ValueError):
         CRUD_Module.read_module(-1)
-    with pytest.raises(LookupError):
-        CRUD_Module.read_module(10000000)
+    
+    assert CRUD_Module.read_module(10000000) is None
     with pytest.raises(ValueError):
         CRUD_Module.read_module_by_name(None)
-    with pytest.raises(LookupError):
-        CRUD_Module.read_module_by_name('whatever')
+    
+    assert CRUD_Module.read_module_by_name('whatever') is None
     with pytest.raises(ValueError):
         CRUD_Module.read_module_by_course(None)
     with pytest.raises(ValueError):
         CRUD_Module.read_module_by_course(-1)
-    with pytest.raises(LookupError):
-        CRUD_Module.read_module_by_course(100000)
+    
+    assert CRUD_Module.read_module_by_course(100000) is None
     with pytest.raises(ValueError):
         CRUD_Module.read_module_by_week(None)
     with pytest.raises(ValueError):
         CRUD_Module.read_module_by_week(-1)
-    with pytest.raises(LookupError):
-        CRUD_Module.read_module_by_week(15)
+    
+    assert CRUD_Module.read_module_by_week(15) is None
     with pytest.raises(ValueError):
         CRUD_Module.read_module_by_sessions(None)
     with pytest.raises(ValueError):
         CRUD_Module.read_module_by_sessions(-1)
-    with pytest.raises(LookupError):
-        CRUD_Module.read_module_by_sessions(15)
+
+    assert CRUD_Module.read_module_by_sessions(15) is None
         

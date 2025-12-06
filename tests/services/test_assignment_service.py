@@ -313,8 +313,8 @@ def test_delete_assignment_admin(db_session):
     assert assignment is not None
     delete_assignment=CRUD_Assignment.delete_assignment(Role='Admin',Assignment_ID=new_assign_delete)
     assert delete_assignment is True
-    with pytest.raises(LookupError):
-        CRUD_Assignment.read_assignment(Role='Admin',Assignment_ID=new_assign_delete)
+    assignment=CRUD_Assignment.read_assignment(Role='Admin',Assignment_ID=new_assign_delete)
+    assert assignment is None
         
 def test_delete_assignment_WO(db_session):
     CRUD_Assignment=AssignmentService(db_session)

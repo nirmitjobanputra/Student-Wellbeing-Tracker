@@ -55,10 +55,10 @@ def test_read_err(db_session):
         CRUD_Role.read_role(None)
     with pytest.raises(ValueError):
         CRUD_Role.read_role(-1)
-    with pytest.raises(LookupError):
-        CRUD_Role.read_role(10000000)
+    
+    assert CRUD_Role.read_role(10000000) is None
     with pytest.raises(ValueError):
         CRUD_Role.read_role_by_name(None)
-    with pytest.raises(LookupError):
-        CRUD_Role.read_role_by_name('whatever')
+    
+    assert CRUD_Role.read_role_by_name('whatever') is None
     

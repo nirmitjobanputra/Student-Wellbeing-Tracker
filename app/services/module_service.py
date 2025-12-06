@@ -49,7 +49,7 @@ class ModuleService:
              raise ValueError(f"Invalid Module_ID: {Module_ID!r}")
         module=self.repo.read(Module_ID)
         if module is None:
-            raise LookupError(f"Module with id {Module_ID} not found")
+            return None
         return module
 
     def read_module_by_name(self, Name:str)->Optional[List[Module]]:
@@ -57,7 +57,7 @@ class ModuleService:
              raise ValueError(f"Invalid name: {Name!r}")
         module=self.repo.read_by_name(Name)
         if module is None :
-            raise LookupError(f"Module with name {Name} not found")
+            return None
         return module
 
     def read_module_by_course(self, Course_ID:int)->Optional[List[Module]]:
@@ -65,7 +65,7 @@ class ModuleService:
              raise ValueError(f"Invalid Course_ID: {Course_ID!r}")
         module=self.repo.read_by_course(Course_ID)
         if not module :
-            raise LookupError(f"Module with Course_ID {Course_ID} not found")
+            return None
         return module
 
     def read_module_by_week(self, Weeks:int)->Optional[List[Module]]:
@@ -73,7 +73,7 @@ class ModuleService:
              raise ValueError(f"Invalid Weeks: {Weeks!r}")
         module=self.repo.read_by_week(Weeks)
         if not module:
-            raise LookupError(f"Module with Weeks {Weeks} not found")
+            return None
         return module
 
     def read_module_by_sessions(self, SessionsPerWeek:int)->Optional[List[Module]]:
@@ -81,7 +81,7 @@ class ModuleService:
              raise ValueError(f"Invalid SessionsPerWeek: {SessionsPerWeek!r}")
         module=self.repo.read_by_sessions(SessionsPerWeek)
         if not module:
-            raise LookupError(f"Module with SessionsPerWeek {SessionsPerWeek} not found")
+            return None
         return module
 
     def list_module(self)->Module:
