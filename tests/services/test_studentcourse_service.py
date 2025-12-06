@@ -77,20 +77,20 @@ def test_read_studentcourse_with_err(db_session):
     assert db_session.query(StudentCourse).count()==0
     CRUD_StudentCourse.create_studentcourse(Course_ID=2,Student_ID=4)
     CRUD_StudentCourse.create_studentcourse(Course_ID=3,Student_ID=4)
-    with pytest.raises(LookupError):
-        CRUD_StudentCourse.read_studentcourse_by_course(Course_ID=100)#non-exist
+    
+    assert CRUD_StudentCourse.read_studentcourse_by_course(Course_ID=100)is None#non-exist
     with pytest.raises(ValueError):
         CRUD_StudentCourse.read_studentcourse_by_course(Course_ID=None)#empty
     with pytest.raises(ValueError):
         CRUD_StudentCourse.read_studentcourse_by_course(Course_ID=-1)#negative
-    with pytest.raises(LookupError):
-        CRUD_StudentCourse.read_studentcourse_by_student(Student_ID=100)#non-exist
+   
+    assert CRUD_StudentCourse.read_studentcourse_by_student(Student_ID=100) is None#non-exist
     with pytest.raises(ValueError):
         CRUD_StudentCourse.read_studentcourse_by_student(Student_ID=None)#empty
     with pytest.raises(ValueError):
         CRUD_StudentCourse.read_studentcourse_by_student(Student_ID=-1)#negative
-    with pytest.raises(LookupError):
-        CRUD_StudentCourse.read_studentcourse(StudentCourse_ID=100)#non-exist
+    
+    assert CRUD_StudentCourse.read_studentcourse(StudentCourse_ID=100) is None#non-exist
     with pytest.raises(ValueError):
         CRUD_StudentCourse.read_studentcourse(StudentCourse_ID=None)#empty
     with pytest.raises(ValueError):
@@ -129,8 +129,8 @@ def test_delete_studentcourse(db_session):
     assert studentcourse is not None
     delete_studentcourse=CRUD_StudentCourse.delete_studentcourse(StudentCourse_ID=new_id)
     assert delete_studentcourse is True
-    with pytest.raises(LookupError):
-        CRUD_StudentCourse.read_studentcourse(StudentCourse_ID=new_id)
+    studentcourse=CRUD_StudentCourse.read_studentcourse(StudentCourse_ID=new_id)
+    assert studentcourse is None
 
 def test_delete_err(db_session):
     CRUD_StudentCourse=StudentCourseService(db_session)
