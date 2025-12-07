@@ -30,27 +30,26 @@ def render(db: Database, current_user_id: Optional[int] = None):
 
         can_manage = role_name in ALLOWED_ROLES
 
-    with st.expander("Add New Attendance", expanded=True):
-        with db.get_session() as session:
-            attendance_service = AttendanceService(session)
-            module_service = ModuleService(session)
-            student_service = StudentService(session)
-
-            modules = module_service.list_module()
-            students = student_service.get_all_students()
-
-            module_ids = [m.Module_ID for m in modules]
-            module_labels = {m.Module_ID: f"{m.Module_ID} - {m.Name}" for m in modules}
-
-            student_ids = [s.Student_ID for s in students]
-            student_labels = {
-                s.Student_ID: f"{s.Student_ID} - {s.First_Name} {s.Last_Name}"
-                for s in students
-            }
-
-        if not can_manage:
-            st.info("Only Admin and Course Directors can create attendance records.")
-        else:
+    if can_manage:
+        with st.expander("Add New Attendance", expanded=True):
+            with db.get_session() as session:
+                attendance_service = AttendanceService(session)
+                module_service = ModuleService(session)
+                student_service = StudentService(session)
+    
+                modules = module_service.list_module()
+                students = student_service.get_all_students()
+    
+                module_ids = [m.Module_ID for m in modules]
+                module_labels = {m.Module_ID: f"{m.Module_ID} - {m.Name}" for m in modules}
+    
+                student_ids = [s.Student_ID for s in students]
+                student_labels = {
+                    s.Student_ID: f"{s.Student_ID} - {s.First_Name} {s.Last_Name}"
+                    for s in students
+                }
+    
+            
             with st.form("create_attendance_form"):
                 selected_module_id = st.selectbox(
                     "Module",
@@ -128,10 +127,6 @@ def render(db: Database, current_user_id: Optional[int] = None):
                 st.warning("No attendance records found.")
 
     if not can_manage:
-        st.info(
-            "You do not have permission to modify attendance records. "
-            "Only Admin and Course Directors can update or delete."
-        )
         return
 
     with st.expander("Update Attendance", expanded=True):
