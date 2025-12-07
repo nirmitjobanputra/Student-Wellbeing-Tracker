@@ -79,27 +79,30 @@ class AlertListService:
 
     def add_students_in_low_attendance(self):
         # get all students' attendance data
-        AllAttendanceData = self.attendance_repo.get_all_attendance_data_join_module()
+        AllAttendanceData = self.attendance_repo.compute_student_total_sessions()
         for attendance in AllAttendanceData:
             # Module_ID = attendance.Module_ID
             Student_ID = attendance.Student_ID
-            Attended_Count = attendance.SessionsCount
-            Max_Week = attendance.MaxWeek
-            Sessions_Per_Week = attendance.SessionsPerWeek
+            Attended_Count = attendance.TotalAttended
+            Total_Sessions = attendance.TotalSessions
 
-            Attendance_Rate = Attended_Count / (Max_Week * Sessions_Per_Week)
+            Attendance_Rate = Attended_Count / Total_Sessions
             if Attendance_Rate < 0.75:
-                if any(alert['Student_ID'] == Student_ID for alert in self.Alertlist):
-                    continue  # Skip if already in alert list
-                # get student info
-                student_info = self.students_repo.get_student_full_name_and_coursename_by_id(Student_ID)
-                self.Alertlist.append({
-                    "Student_ID": Student_ID,
-                    "First_Name": student_info.First_Name,
-                    "Last_Name": student_info.Last_Name,
-                    "Course_Name": student_info.Course_Name,
-                    "Attendance_Rate": Attendance_Rate
-                })
+                existing_alert = next((a for a in self.Alertlist if a["Student_ID"] == Student_ID), None)
+
+                if existing_alert:
+                    existing_alert["Attendance_Rate"] = Attendance_Rate
+
+                else: 
+                    # get student info
+                    student_info = self.students_repo.get_student_full_name_and_coursename_by_id(Student_ID)
+                    self.Alertlist.append({
+                        "Student_ID": Student_ID,
+                        "First_Name": student_info.First_Name,
+                        "Last_Name": student_info.Last_Name,
+                        "Course_Name": student_info.Course_Name,
+                        "Attendance_Rate": Attendance_Rate
+                    })
 
     def add_students_in_low_grade(self):
         # get all students' assignment submission data
@@ -107,16 +110,20 @@ class AlertListService:
         AllLowGradeData = assignment_repo.get_all_students_grades_with_score_below(50)
         for record in AllLowGradeData:
             if record.GradePercentage < 50:
-                if any(alert['Student_ID'] == record.Student_ID for alert in self.Alertlist):
-                    continue  # Skip if already in alert list
-                student_info = self.students_repo.get_student_full_name_and_coursename_by_id(record.Student_ID)
-                self.Alertlist.append({
-                    "Student_ID": record.Student_ID,
-                    "First_Name": student_info.First_Name,
-                    "Last_Name": student_info.Last_Name,
-                    "Course_Name": student_info.Course_Name,
-                    "GradePercentage": record.GradePercentage
-                })
+                existing_alert = next((a for a in self.Alertlist if a["Student_ID"] == record.Student_ID), None)
+
+                if existing_alert:
+                    existing_alert["GradePercentage"] = record.GradePercentage
+
+                else: 
+                    student_info = self.students_repo.get_student_full_name_and_coursename_by_id(record.Student_ID)
+                    self.Alertlist.append({
+                        "Student_ID": record.Student_ID,
+                        "First_Name": student_info.First_Name,
+                        "Last_Name": student_info.Last_Name,
+                        "Course_Name": student_info.Course_Name,
+                        "GradePercentage": record.GradePercentage
+                    })
 
     def generate_alert_report(self):
         # Generate a report based on the Alertlist
@@ -128,8 +135,8 @@ class AlertListService:
             if 'Sleep_Flag' in alert and alert['Sleep_Flag']:
                 report_entry += "Low Average Sleep Hours\n"
             if 'Attendance_Rate' in alert:
-                report_entry += f"Low Attendance Rate: {alert['Attendance_Rate']:.2%}"
+                report_entry += f"Low Attendance Rate: {alert['Attendance_Rate']:.2%}\n"
             if 'GradePercentage' in alert:
-                report_entry += f"Low Grade Percentage: {alert['GradePercentage']:.2f}%"
+                report_entry += f"Low Grade Percentage: {alert['GradePercentage']:.2f}%\n"
             report.append(report_entry)
         return report

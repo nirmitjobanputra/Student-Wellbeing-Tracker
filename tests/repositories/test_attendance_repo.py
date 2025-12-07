@@ -1,3 +1,4 @@
+from types import SimpleNamespace
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import sessionmaker
 import sys
@@ -45,3 +46,56 @@ def test_get_all_attendance_data_join_module(test_db_session):
     assert result[0].Module_ID == 1
     assert result[0].SessionsCount == 2  # 4 weeks * 2 sessions per week
     assert result[0].MaxWeek == 4
+
+
+def test_compute_student_total_sessions(test_db_session):
+    # ---- Arrange ----
+    # Create sample modules (SessionsPerWeek, Weeks)
+    module1 = Module(Module_ID=1, Course_ID=1, Name="Math", Weeks=4, SessionsPerWeek=2)
+    module2 = Module(Module_ID=2, Course_ID=1, Name="Physics", Weeks=3, SessionsPerWeek=1)
+
+    test_db_session.add(module1)
+    test_db_session.add(module2)
+    test_db_session.commit()
+
+    # Create attendance data
+    attendance_records = [
+        # Student 10 → Module 1
+        Attendance(Module_ID=1, Student_ID=10, Week=1, SessionsAttended=1),
+        Attendance(Module_ID=1, Student_ID=10, Week=2, SessionsAttended=2),
+        Attendance(Module_ID=1, Student_ID=10, Week=3, SessionsAttended=2),
+
+        # Student 10 → Module 2
+        Attendance(Module_ID=2, Student_ID=10, Week=1, SessionsAttended=1),
+
+        # Student 20 → Module 1
+        Attendance(Module_ID=1, Student_ID=20, Week=1, SessionsAttended=1),
+        Attendance(Module_ID=1, Student_ID=20, Week=2, SessionsAttended=2),
+    ]
+
+    test_db_session.add_all(attendance_records)
+    test_db_session.commit()
+
+    repo = AttendanceRepo(test_db_session)
+
+    # ---- Act ----
+    results = repo.compute_student_total_sessions()
+
+    # Convert list → dict for easy validation
+    result_dict = {r.Student_ID: r for r in results}
+
+    # ---- Assert ----
+    # Validate type
+    assert isinstance(results, list)
+    assert all(isinstance(r, SimpleNamespace) for r in results)
+
+    s10 = result_dict[10]
+    assert s10.TotalAttended == 6
+    assert s10.TotalSessions == 11
+
+    s20 = result_dict[20]
+    assert s20.TotalAttended == 3
+    assert s20.TotalSessions == 8
+
+    # total number of students
+    assert len(results) == 2

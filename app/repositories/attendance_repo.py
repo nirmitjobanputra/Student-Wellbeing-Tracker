@@ -101,12 +101,12 @@ class AttendanceRepo(BaseRepository):
                 Attendance.Module_ID,
                 Attendance.Student_ID,
                 func.sum(Attendance.SessionsAttended).label("SessionsCount"),
-                func.max(Attendance.Week).label("MaxWeek"),
-                Module.SessionsPerWeek
+                    Module.Weeks.label("MaxWeek"),
+                    Module.SessionsPerWeek
             )
             .join(Module, Attendance.Module_ID == Module.Module_ID)
-            # group by module and student so we get attendance per student per module
-            .group_by(Attendance.Module_ID, Attendance.Student_ID, Module.SessionsPerWeek)
+                # group by module and student so we get attendance per student per module
+                .group_by(Attendance.Module_ID, Attendance.Student_ID, Module.SessionsPerWeek, Module.Weeks)
         )
         rows = self.session.execute(stmt).all()
         # Convert SQLAlchemy Row objects into simple objects with attributes
@@ -120,4 +120,36 @@ class AttendanceRepo(BaseRepository):
                 MaxWeek=mapping.get('MaxWeek'),
                 SessionsPerWeek=mapping.get('SessionsPerWeek')
             ))
+        return results
+    
+    def compute_student_total_sessions(self):
+        # Compute total attended and possible sessions per student across all modules
+        attendance_rows = self.get_all_attendance_data_join_module()
+        student_stats = {}
+
+        for row in attendance_rows:
+            sid = row.Student_ID
+            attended = row.SessionsCount
+            sessions = row.SessionsPerWeek * row.MaxWeek
+
+            if sid not in student_stats:
+                student_stats[sid] = {
+                    "Student_ID": sid,
+                    "TotalAttended": 0,
+                    "TotalSessions": 0
+                }
+
+            student_stats[sid]["TotalAttended"] += attended
+            student_stats[sid]["TotalSessions"] += sessions
+        
+        # Convert dict to list[SimpleNamespace]
+        results = [
+            SimpleNamespace(
+                Student_ID=v["Student_ID"],
+                TotalAttended=v["TotalAttended"],
+                TotalSessions=v["TotalSessions"]
+            )
+            for v in student_stats.values()
+        ]
+
         return results

@@ -351,9 +351,6 @@ if st.session_state.get('authentication_status'):
                 alert_service = AlertListService(session)
                 alert_items = alert_service.get_alert_list()
                 alert_reason_strings = alert_service.generate_alert_report()
-                alert_service = AlertListService(session)
-                alert_items = alert_service.get_alert_list()
-                alert_reason_strings = alert_service.generate_alert_report()
 
                 # Pagination Setup
                 items_per_page = 15
@@ -378,7 +375,7 @@ if st.session_state.get('authentication_status'):
                     c2.write(alert.get("Student_ID"))
                     c3.write(f"{alert.get('First_Name','')} {alert.get('Last_Name','')}")
                     c4.write(alert.get("Course_Name", ""))
-                    c5.write(reason)
+                    c5.markdown(reason.replace("\n", "<br>"), unsafe_allow_html=True)
                 
                 # ---------- Pagination Buttons (bottom) ----------
                 st.markdown("---")
