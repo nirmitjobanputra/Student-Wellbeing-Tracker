@@ -76,6 +76,8 @@ def render(db: Database, current_user_id: Optional[int] = None):
             # This returns StudentCourse objects, we can access .student relationship
             student_courses = student_course_service.read_studentcourse_by_course(
                 selected_module.Course_ID)
+            
+            student_courses = [sc for sc in student_courses if sc.student is not None]
 
             st.subheader(f"Students in {selected_module_name}")
 
