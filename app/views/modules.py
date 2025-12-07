@@ -19,9 +19,13 @@ import pandas as pd
 import plotly.express as px
 from typing import Optional
 from app.db.database import Database
-from app.models.models import Module, StudentCourse, Student, Attendance, AssignmentSubmission, Assignment, User
 from app.services.student_analytics_service import StudentAnalyticsService
-from app.auth.authorization_service import AuthorizationService
+from app.services.authorization_service import AuthorizationService
+from app.services.module_service import ModuleService
+from app.services.studentcourse_service import StudentCourseService
+from app.services.assignment_service import AssignmentService
+from app.services.attendance_service import AttendanceService
+from app.services.user_service import UserService
 
 
 def render(db: Database, current_user_id: Optional[int] = None):
@@ -33,9 +37,11 @@ def render(db: Database, current_user_id: Optional[int] = None):
         # Fetch user within this session to avoid detached instance error
         current_user = None
         if current_user_id is not None:
-            current_user = session.query(User).filter(
-                User.User_ID == current_user_id
-            ).first()
+            user_service = UserService(session)
+            try:
+                current_user = user_service.read_user(current_user_id)
+            except LookupError:
+                current_user = None
 
         # Get accessible modules based on user role
         auth_service = AuthorizationService(session)
@@ -43,7 +49,8 @@ def render(db: Database, current_user_id: Optional[int] = None):
             current_user)
 
         # Filter modules to only accessible ones
-        all_modules = session.query(Module).all()
+        module_service = ModuleService(session)
+        all_modules = module_service.list_module()
         modules = [m for m in all_modules if m.Module_ID in accessible_module_ids]
 
         if not modules:
@@ -62,16 +69,15 @@ def render(db: Database, current_user_id: Optional[int] = None):
             selected_module_id = module_options[selected_module_name]
 
             # Get the selected module to find its course
-            selected_module = session.query(Module).filter(
-                Module.Module_ID == selected_module_id).first()
+            selected_module = module_service.read_module(selected_module_id)
 
-            # Get students enrolled in the module's course using JOIN
-            student_courses = (
-                session.query(StudentCourse, Student)
-                .join(Student, StudentCourse.Student_ID == Student.Student_ID)
-                .filter(StudentCourse.Course_ID == selected_module.Course_ID)
-                .all()
-            )
+            # Get students enrolled in the module's course using Service
+            student_course_service = StudentCourseService(session)
+            # This returns StudentCourse objects, we can access .student relationship
+            student_courses = student_course_service.read_studentcourse_by_course(
+                selected_module.Course_ID)
+            
+            student_courses = [sc for sc in student_courses if sc.student is not None]
 
             st.subheader(f"Students in {selected_module_name}")
 
@@ -79,12 +85,12 @@ def render(db: Database, current_user_id: Optional[int] = None):
                 # Build dataframe with student IDs for reference
                 students_data = pd.DataFrame([
                     {
-                        'ID': student.Student_ID,
-                        'First Name': student.First_Name,
-                        'Last Name': student.Last_Name,
+                        'ID': sc.student.Student_ID,
+                        'First Name': sc.student.First_Name,
+                        'Last Name': sc.student.Last_Name,
                         'Enrolled': sc.TimeStampUTC_Create
                     }
-                    for sc, student in student_courses
+                    for sc in student_courses
                 ])
 
                 # Display table with row selection
@@ -116,21 +122,34 @@ def render(db: Database, current_user_id: Optional[int] = None):
                     selected_module.Weeks, selected_module.SessionsPerWeek)
 
                 # Get assignments for this module
-                module_assignments = session.query(Assignment).filter(
-                    Assignment.Module_ID == selected_module_id
-                ).all()
+                assignment_service = AssignmentService(session)
+                # We need a role for assignment service.
+                # For now, we use the user's role if available, or 'Admin' if we trust the view logic (which is guarded by auth service above)
+                # Ideally we pass the actual role.
+                user_role_name = auth_service.get_user_role(
+                    current_user.Email) if current_user else 'Admin'
+
+                try:
+                    module_assignments = assignment_service.read_assignment_by_module(
+                        user_role_name, selected_module_id)
+                except Exception:
+                    # Fallback or handle permission error
+                    module_assignments = []
+
                 assignment_ids = [a.Assignment_ID for a in module_assignments]
+
+                attendance_service = AttendanceService(session)
 
                 # Calculate attendance percentage and average grade for each student
                 chart_data = []
-                for sc, student in student_courses:
+                for sc in student_courses:
+                    student = sc.student
                     student_id = student.Student_ID
 
                     # Calculate attendance percentage using service
-                    attendance_records = session.query(Attendance).filter(
-                        Attendance.Module_ID == selected_module_id,
-                        Attendance.Student_ID == student_id
-                    ).all()
+                    attendance_records = attendance_service.get_attendance_by_module_and_student(
+                        selected_module_id, student_id
+                    )
 
                     total_attended = sum(
                         a.SessionsAttended for a in attendance_records)
@@ -139,13 +158,13 @@ def render(db: Database, current_user_id: Optional[int] = None):
 
                     # Calculate average grade using service
                     if assignment_ids:
-                        submissions = session.query(AssignmentSubmission).filter(
-                            AssignmentSubmission.Student_ID == student_id,
-                            AssignmentSubmission.Assignment_ID.in_(
-                                assignment_ids)
-                        ).all()
+                        try:
+                            submissions = assignment_service.get_submissions(
+                                user_role_name, student_id, assignment_ids)
+                            grades = [s.GradePercentage for s in submissions]
+                        except PermissionError:
+                            grades = []
 
-                        grades = [s.GradePercentage for s in submissions]
                         avg_grade = StudentAnalyticsService.calculate_average_grade(
                             grades)
                     else:

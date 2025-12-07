@@ -1,10 +1,8 @@
-import datetime
-import pytest
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import sessionmaker
 import sys
 import os
-import bcrypt
+import pytest
 
 # Add parent directory to path to import seed_db
 root_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -13,7 +11,7 @@ sys.path.append(root_dir)
 sys.path.append(os.path.join(root_dir, 'app'))
 
 from app.models.models import Base, Attendance, Module
-from repositories.attendance_repo import AttendanceRepo
+from app.repositories.attendance_repo import AttendanceRepo
 
 @pytest.fixture
 def test_db_session():

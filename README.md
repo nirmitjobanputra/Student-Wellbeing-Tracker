@@ -29,6 +29,10 @@ To set up the project locally, follow these steps:
     ```bash
     pip install -r requirements.txt
     ```
+5.  **Seed the database**:
+    ```bash
+    python seed_db.py
+    ```
 
 ## Usage
 

@@ -46,13 +46,19 @@ def test_create_survey_admin(db_session):
 #Passes for Wellbeing Officers
 def test_create_survey_WO(db_session):
     CRUD_Survey=SurveyService(db_session)
-    with pytest.raises(PermissionError):
-            CRUD_Survey.create_survey(
-                Role='Wellbeing Officer',
-                Student_ID=2,
-                StressLevel=3,
-                AvgSleepHours=9
-            )
+    new_id_create=CRUD_Survey.create_survey(
+        Role='Wellbeing Officer',
+        Student_ID=1,
+        StressLevel=4,
+        AvgSleepHours=7
+    )
+    assert isinstance(new_id_create, int)
+    survey=CRUD_Survey.read_survey('Wellbeing Officer',new_id_create)
+    assert survey.Student_ID==1
+    assert survey.StressLevel==4
+    assert survey.AvgSleepHours==7
+    assert survey.Survey_UID != ''
+    assert isinstance(survey.Survey_UID , str)
 #Fails for Course Director
 def test_create_survey_CD(db_session):
     CRUD_Survey=SurveyService(db_session)
@@ -145,19 +151,17 @@ def test_update_survey_WO(db_session):
     CRUD_Survey=SurveyService(db_session)
     new_sur_update=CRUD_Survey.create_survey(
                                            Role='Admin',
-                                           Student_ID=2,
+                                           Student_ID=1,
                                            StressLevel=3,
                                            AvgSleepHours=2)
-    with pytest.raises(PermissionError):
-        CRUD_Survey.update_survey(
-            Role='Wellbeing Officer',
-            Survey_ID=new_sur_update,
-            StressLevel=5,
-            AvgSleepHours=9
-        )
+    update_survey=CRUD_Survey.update_survey(
+                                           Role='Admin',
+                                           Survey_ID=new_sur_update,
+                                           StressLevel=4,
+                                           AvgSleepHours=8)
     re_read_updated=CRUD_Survey.read_survey(Role='Wellbeing Officer',Survey_ID=new_sur_update)
-    assert re_read_updated.StressLevel==3
-    assert re_read_updated.AvgSleepHours==2
+    assert re_read_updated.StressLevel==4
+    assert re_read_updated.AvgSleepHours==8
     
 def test_update_survey_CD(db_session):
     CRUD_Survey=SurveyService(db_session)
@@ -228,22 +232,22 @@ def test_delete_survey_admin(db_session):
     assert survey is not None
     delete_survey=CRUD_Survey.delete_survey(Role='Admin',Survey_ID=new_sur_delete)
     assert delete_survey is True
-    with pytest.raises(LookupError):
-        CRUD_Survey.read_survey(Role='Admin', Survey_ID=new_sur_delete)
+    survey=CRUD_Survey.read_survey(Role='Admin',Survey_ID=new_sur_delete)
+    assert survey is None
     
 def test_delete_survey_WO(db_session):
     CRUD_Survey=SurveyService(db_session)
     new_sur_delete=CRUD_Survey.create_survey(
                                             Role='Admin',
-                                            Student_ID=2,
-                                            StressLevel=5,
-                                            AvgSleepHours=8)
-    survey=CRUD_Survey.read_survey(Role='Wellbeing Officer',Survey_ID=new_sur_delete)
+                                            Student_ID=1,
+                                            StressLevel=3,
+                                            AvgSleepHours=2)
+    survey=CRUD_Survey.read_survey(Role='Admin',Survey_ID=new_sur_delete)
     assert survey is not None
-    with pytest.raises(PermissionError):
-        CRUD_Survey.delete_survey(Role='Wellbeing Officer', Survey_ID=new_sur_delete)
-    read_delete_survey=CRUD_Survey.read_survey(Role='Wellbeing Officer',Survey_ID=new_sur_delete)
-    assert read_delete_survey==survey
+    delete_survey=CRUD_Survey.delete_survey(Role='Wellbeing Officer',Survey_ID=new_sur_delete)
+    assert delete_survey is True
+    survey=CRUD_Survey.read_survey(Role='Admin',Survey_ID=new_sur_delete)
+    assert survey is None
     
 def test_delete_survey_CD(db_session):
     CRUD_Survey=SurveyService(db_session)

@@ -7,16 +7,13 @@ from app.models.models import Survey
 
 
 #Announce the authorization of roles first.
-CRUD_Allowed_Role=['Admin']
-Read_Only_Role=['Wellbeing Officer']
-#Remove the '#' below if you want to authorize CURD to wellbeing officer
-#CRUD_Allowed_Role=['Admin','Wellbeing Officer']
+CRUD_Allowed_Role=['Admin','Wellbeing Officer']
 class SurveyService:
     def __init__(self, session: Session):
         self.repo = SurveyRepo(session)
     #Verify authorization
     def _read_allowed(self, Role:str)->bool:
-        return Role in CRUD_Allowed_Role or Role in Read_Only_Role
+        return Role in CRUD_Allowed_Role 
     def _CUD_allowed(self, Role:str)->bool:
          return Role in CRUD_Allowed_Role 
     
@@ -71,7 +68,7 @@ class SurveyService:
             raise ValueError(f"Invalid Survey_ID: {Survey_ID!r}")
         survey=self.repo.read(Survey_ID)
         if survey is None:
-            raise LookupError(f"Survey with id {Survey_ID} not found")
+            return None
         return survey
         
     def read_survey_with_student_ID(self, Role:str, Student_ID:int)->Optional[Survey]:

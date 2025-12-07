@@ -8,7 +8,6 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.exc import IntegrityError, InvalidRequestError
 from sqlalchemy.orm.exc import UnmappedInstanceError
 from datetime import datetime, timedelta
-import uuid
 
 # Add parent directory to path
 root_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

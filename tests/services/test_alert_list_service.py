@@ -1,13 +1,10 @@
 # tests/test_alert_list.py
 from types import SimpleNamespace
 from sqlalchemy.orm import sessionmaker
-import datetime
-import pytest
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import sessionmaker
 import sys
 import os
-import bcrypt
 
 # Add parent directory to path to import seed_db
 root_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -15,7 +12,7 @@ sys.path.append(root_dir)
 # Add app directory to path to import models (avoiding app.py conflict)
 sys.path.append(os.path.join(root_dir, 'app'))
 
-from app.services.alert_list import AlertListService
+from app.services.alert_list_service import AlertListService
 
 # Helper fakes
 class FakeStudentsRepo:

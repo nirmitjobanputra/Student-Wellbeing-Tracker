@@ -1,8 +1,8 @@
-from app.models.models import Student, Course, Module, Attendance, AssignmentSubmission, Assignment, Survey, User
+from app.models.models import Student, Module, Attendance, AssignmentSubmission, Assignment, Survey, User
 from app.services.student_analytics_service import StudentAnalyticsService
-from app.views import students, modules, student
+from app.views import students, modules, student, assignments, assignmentsubmission, attendance, survey
 from app.db.database import Database
-from app.auth.auth_service import AuthService
+from app.services.authorization_service import AuthorizationService
 from app.repositories.user_repo import UserRepo
 import streamlit as st
 import streamlit_authenticator as stauth
@@ -13,7 +13,7 @@ import os
 import pandas as pd
 import plotly.express as px
 import math
-from app.services.alert_list import AlertListService
+from app.services.alert_list_service import AlertListService
 from app.db.database import Database
 
 # Ensure project root is on sys.path for imports
@@ -43,12 +43,6 @@ db = get_database()
 # Load Authentication Configuration
 
 
-@st.cache_resource
-def get_auth_service():
-    """Get cached AuthService instance."""
-    return AuthService()
-
-
 @st.cache_data
 def load_cookie_config():
     """Load cookie settings from config.yaml."""
@@ -59,17 +53,18 @@ def load_cookie_config():
 
 
 @st.cache_data(ttl=300)  # Cache for 5 minutes
-def get_credentials(_auth_service):
+def get_credentials():
     """Get cached credentials from database."""
-    return _auth_service.build_credentials_config()
+    with db.get_session() as session:
+        auth_service = AuthorizationService(session)
+        return auth_service.build_credentials_config()
 
 
-# Initialize auth service and load configs
-auth_service = get_auth_service()
+# Load configs
 cookie_config = load_cookie_config()
 
 # Build credentials from database (cached)
-credentials = get_credentials(auth_service)
+credentials = get_credentials()
 
 # Create Authenticator
 authenticator = stauth.Authenticate(
@@ -98,7 +93,12 @@ if st.session_state.get('authentication_status'):
     roles = st.session_state.get('roles', [])
 
     # Get the user's role (first role in the list)
-    user_role = roles[0] if roles else auth_service.get_user_role(username)
+    if roles:
+        user_role = roles[0]
+    else:
+        with db.get_session() as session:
+            auth_service = AuthorizationService(session)
+            user_role = auth_service.get_user_role(username)
 
     # Store role in session state for dashboard routing
     st.session_state['user_role'] = user_role
@@ -127,8 +127,12 @@ if st.session_state.get('authentication_status'):
 
         # Navigation
         st.header("Navigation")
-        page_options = ["Home", "Students", "Modules"]
-
+        page_options = ["Home", "Students", "Modules","Attendance"]
+        if user_role in ["Admin", "AI Course Director", "Engineering Course Director"]:
+            page_options.append("Assignments")
+            page_options.append("AssignmentSubmission")
+        if user_role in ["Admin", "Wellbeing Officer"]:
+            page_options.append("Survey")
         # Handle Student detail page back button
         if st.session_state.page == "Student":
             if st.button("← Back to Students"):
@@ -417,6 +421,23 @@ if st.session_state.get('authentication_status'):
         current_user_id = st.session_state.get('current_user_id')
         student.render(db, st.session_state.student_id, current_user_id)
 
+    elif page == "Assignments":
+        current_user_id = st.session_state.get('current_user_id')
+        assignments.render(db, current_user_id)
+
+    elif page == "AssignmentSubmission":
+        current_user_id = st.session_state.get('current_user_id')
+        assignmentsubmission.render(db, current_user_id)
+
+    elif page == "Attendance":
+        current_user_id = st.session_state.get('current_user_id')
+        attendance.render(db, current_user_id)
+
+    elif page == "Survey":
+        current_user_id = st.session_state.get('current_user_id')
+        survey.render(db, current_user_id)
+
+
 
 elif st.session_state.get('authentication_status') is False:
     # Failed login attempt
@@ -425,14 +446,3 @@ elif st.session_state.get('authentication_status') is False:
 elif st.session_state.get('authentication_status') is None:
     # No login attempt yet
     st.warning('Please enter your email and password to login')
-
-    # Show available test credentials (remove in production)
-    with st.expander("Test Credentials (Development Only)"):
-        st.markdown("""
-        | Email | Password | Role |
-        |-------|----------|------|
-        | `admin@warwick.ac.uk` | `admin123` | Admin |
-        | `ai.director@warwick.ac.uk` | `director123` | AI Course Director |
-        | `eng.director@warwick.ac.uk` | `director123` | Engineering Course Director |
-        | `wellbeing@warwick.ac.uk` | `wellbeing123` | Wellbeing Officer |
-        """)
