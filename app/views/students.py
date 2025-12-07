@@ -174,69 +174,38 @@ def render(db: Database, current_user_id: Optional[int] = None):
                 st.warning("No students found in the database.")
 
 
-    #Below are the Update and Delete function by the Admin only, other role are not allowed 
-    with st.expander("Update Student Information", expanded=True):
-        with db.get_session() as session:
-            student_service = StudentService(session)
-            user_service = UserService(session)
-            auth_service = AuthorizationService(session)
-            
-            current_user = None
-            current_role_name = None
-            if current_user_id is not None:
-                try:
-                    current_user = user_service.read_user(current_user_id)
-                    current_role_name = current_user.role.Name  
-                except LookupError:
-                    current_user = None
-    
-            if current_role_name != "Admin":
-                st.warning("Only Admin can delete students.")
-            else:
+    #Below are the Update by the Admin only, other role are not allowed 
+    if can_create:
+        with st.expander("Update Student Information", expanded=True):
+            with db.get_session() as session:
+                student_service = StudentService(session)
                 all_students = student_service.get_all_students()
-                
-            accessible_ids = auth_service.get_accessible_students(current_user)
-            editable_students = [s for s in all_students if s.Student_ID in accessible_ids]
-    
-            if not editable_students:
-                st.info("You do not have permission to update any students.")
-            else:
                 student_map = {
                     s.Student_ID: f"{s.Student_ID} - {s.First_Name} {s.Last_Name}"
-                    for s in editable_students
+                    for s in all_students
                 }
-    
+
                 selected_id = st.selectbox(
                     "Select a student to update",
                     options=list(student_map.keys()),
                     format_func=lambda sid: student_map[sid],
                 )
-    
-                selected_student = student_service.read_student(selected_id)
-    
+
+                selected_student = next(
+                    s for s in all_students if s.Student_ID == selected_id
+                )
                 with st.form("update_student_form"):
-                    new_first = st.text_input(
-                        "First Name",
-                        value=selected_student.First_Name
-                    )
-                    new_last = st.text_input(
-                        "Last Name",
-                        value=selected_student.Last_Name
-                    )
+                    new_first = st.text_input("First Name", value=selected_student.First_Name)
+                    new_last = st.text_input("Last Name", value=selected_student.Last_Name)
                     submitted = st.form_submit_button("Update")
-    
+
                 if submitted:
-                    with db.get_session() as update_session:
-                        update_service = StudentService(update_session)
-                        try:
-                            update_service.update_student(selected_id, new_first, new_last)
-                            update_session.commit()
-                            st.success("Student updated successfully!")
-                            st.rerun()
-                        except ValueError as e:
-                            st.error(f"Invalid input: {e}")
-                        except LookupError as e:
-                            st.error(str(e))
-
-
-
+                    try:
+                        student_service.update_student(selected_id, new_first, new_last)
+                        session.commit()
+                        st.success("Student updated successfully!")
+                        st.rerun()
+                    except Exception as e:
+                        st.error(str(e))
+    
+    
