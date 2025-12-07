@@ -61,11 +61,10 @@ def render(db: Database, current_user_id: Optional[int] = None):
                     options=student_ids,
                     format_func=lambda sid: student_labels.get(sid, str(sid)),
                 )
-                week = st.number_input(
-                    "Teaching Week (1–12)", min_value=1, max_value=12, value=1, step=1
-                )
-                sessions_attended = st.number_input(
-                    "Sessions Attended (0–3)", min_value=0, max_value=3, value=0, step=1
+                week = st.slider(
+                    "Teaching Week (1–12)", min_value=1, max_value=12, value=6                )
+                sessions_attended = st.slider(
+                    "Sessions Attended (0–3)", min_value=0, max_value=3, value=1 
                 )
 
                 submitted_create = st.form_submit_button("Create")
@@ -180,19 +179,18 @@ def render(db: Database, current_user_id: Optional[int] = None):
                         else 0,
                         format_func=lambda sid: student_labels.get(sid, str(sid)),
                     )
-                    new_week = st.number_input(
+                    new_week = st.slider(
                         "Teaching Week (1–12)",
                         min_value=1,
                         max_value=12,
-                        value=int(selected_att.Week),
-                        step=1,
+                        value=6
+                       
                     )
-                    new_sessions_attended = st.number_input(
+                    new_sessions_attended = st.slider(
                         "Sessions Attended (0–3)",
                         min_value=0,
                         max_value=3,
-                        value=int(selected_att.SessionsAttended),
-                        step=1,
+                        value=1
                     )
 
                     submitted_update = st.form_submit_button("Update")
