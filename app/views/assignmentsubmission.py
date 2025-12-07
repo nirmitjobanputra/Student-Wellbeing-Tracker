@@ -16,78 +16,22 @@ ALLOWED_ROLES = ["Admin", "AI Course Director", "Engineering Course Director"]
 def render(db: Database, current_user_id: Optional[int] = None):
     st.subheader("Assignment Submissions")
 
-    with db.get_session() as session:
-        user_service = UserService(session)
-        current_user = None
-        role_name = "Guest"
-
-        if current_user_id is not None:
-            try:
-                current_user = user_service.read_user(current_user_id)
-                if getattr(current_user, "role", None) is not None:
-                    role_name = current_user.role.Name
-            except LookupError:
-                current_user = None
-
-        can_manage = role_name in ALLOWED_ROLES
-
-        submission_service = AssignmentSubmissionService(session)
-
-        try:
-            submissions = submission_service.list_assignmentsubmission(role_name)
-        except PermissionError as e:
-            st.error(str(e))
-            submissions = []
-
-        if submissions:
-            rows = []
-            for sub in submissions:
-                assignment = getattr(sub, "assignment", None)
-                student = getattr(sub, "student", None)
-
-                assignment_label = (
-                    f"{assignment.Assignment_ID} - {assignment.Name}"
-                    if assignment is not None
-                    else f"{sub.Assignment_ID}"
-                )
-                student_label = (
-                    f"{student.Student_ID} - {student.First_Name} {student.Last_Name}"
-                    if student is not None
-                    else f"{sub.Student_ID}"
-                )
-
-                rows.append(
-                    {
-                        "Submission_ID": sub.AssignmentSubmission_ID,
-                        "Assignment": assignment_label,
-                        "Student": student_label,
-                        "Submitted Time": sub.SubmittedTime.strftime(
-                            "%Y-%m-%d %H:%M"
-                        )
-                        if sub.SubmittedTime
-                        else "",
-                        "Grade %": sub.GradePercentage,
-                    }
-                )
-
-            df = pd.DataFrame(rows)
-            st.dataframe(df, hide_index=True, use_container_width=True)
-            st.info(f"Total submissions: {len(submissions)}")
-        else:
-            st.warning("No assignment submissions found.")
-
-    if not can_manage:
-        st.info(
-            "You do not have permission to modify assignment submissions. "
-            "Only Admin and Course Directors can create or edit submissions."
-        )
-        return
-
-    with st.expander("Create Submission", expanded=False):
+    with st.expander("Add New Submission", expanded=True):
         with db.get_session() as session:
+            user_service = UserService(session)
+            current_user = None
+            role_name = "Guest"
             assignment_service = AssignmentService(session)
             student_service = StudentService(session)
-
+            if current_user_id is not None:
+                try:
+                    current_user = user_service.read_user(current_user_id)
+                    if getattr(current_user, "role", None) is not None:
+                        role_name = current_user.role.Name
+                except LookupError:
+                    current_user = None
+            submission_service = AssignmentSubmissionService(session)
+            can_manage = role_name in ALLOWED_ROLES
             try:
                 assignments = assignment_service.list_assignment(role_name)
             except PermissionError as e:
@@ -154,8 +98,62 @@ def render(db: Database, current_user_id: Optional[int] = None):
                         f"Submission created successfully (ID={new_id})."
                     )
                     st.rerun()
+                    
+    with st.expander("List Submission", expanded=True):
+        with db.get_session() as session:
+            try:
+                submissions = submission_service.list_assignmentsubmission(role_name)
+            except PermissionError as e:
+                st.error(str(e))
+                submissions = []
+    
+            if submissions:
+                rows = []
+                for sub in submissions:
+                    assignment = getattr(sub, "assignment", None)
+                    student = getattr(sub, "student", None)
+    
+                    assignment_label = (
+                        f"{assignment.Assignment_ID} - {assignment.Name}"
+                        if assignment is not None
+                        else f"{sub.Assignment_ID}"
+                    )
+                    student_label = (
+                        f"{student.Student_ID} - {student.First_Name} {student.Last_Name}"
+                        if student is not None
+                        else f"{sub.Student_ID}"
+                    )
+    
+                    rows.append(
+                        {
+                            "Submission_ID": sub.AssignmentSubmission_ID,
+                            "Assignment": assignment_label,
+                            "Student": student_label,
+                            "Submitted Time": sub.SubmittedTime.strftime(
+                                "%Y-%m-%d %H:%M"
+                            )
+                            if sub.SubmittedTime
+                            else "",
+                            "Grade %": sub.GradePercentage,
+                        }
+                    )
+    
+                df = pd.DataFrame(rows)
+                st.dataframe(df, hide_index=True, use_container_width=True)
+                st.info(f"Total submissions: {len(submissions)}")
+            else:
+                st.warning("No assignment submissions found.")
+    
+        if not can_manage:
+            st.info(
+                "You do not have permission to modify assignment submissions. "
+                "Only Admin and Course Directors can create or edit submissions."
+            )
+            return
 
-    with st.expander("Update Submission", expanded=False):
+
+
+    with st.expander("Update Submission", expanded=True):
         with db.get_session() as session:
             submission_service = AssignmentSubmissionService(session)
             assignment_service = AssignmentService(session)
@@ -260,7 +258,7 @@ def render(db: Database, current_user_id: Optional[int] = None):
                             st.success("Submission updated successfully.")
                             st.rerun()
 
-    with st.expander("Delete Submission", expanded=False):
+    with st.expander("Delete Submission", expanded=True):
         with db.get_session() as session:
             submission_service = AssignmentSubmissionService(session)
 
