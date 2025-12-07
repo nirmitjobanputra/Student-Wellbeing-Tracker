@@ -1,6 +1,6 @@
 from app.models.models import Student, Module, Attendance, AssignmentSubmission, Assignment, Survey, User
 from app.services.student_analytics_service import StudentAnalyticsService
-from app.views import students, modules, student
+from app.views import students, modules, student, assignments, assignmentsubmission, attendance, survey
 from app.db.database import Database
 from app.services.authorization_service import AuthorizationService
 from app.repositories.user_repo import UserRepo
@@ -127,8 +127,12 @@ if st.session_state.get('authentication_status'):
 
         # Navigation
         st.header("Navigation")
-        page_options = ["Home", "Students", "Modules"]
-
+        page_options = ["Home", "Students", "Modules","Attendance"]
+        if user_role in ["Admin", "AI Course Director", "Engineering Course Director"]:
+            page_options.append("Assignments")
+            page_options.append("AssignmentSubmission")
+        if user_role in ["Admin", "Wellbeing Officer"]:
+            page_options.append("Survey")
         # Handle Student detail page back button
         if st.session_state.page == "Student":
             if st.button("← Back to Students"):
@@ -416,6 +420,23 @@ if st.session_state.get('authentication_status'):
         # Pass current user ID for authorization
         current_user_id = st.session_state.get('current_user_id')
         student.render(db, st.session_state.student_id, current_user_id)
+
+    elif page == "Assignments":
+        current_user_id = st.session_state.get('current_user_id')
+        assignments.render(db, current_user_id)
+
+    elif page == "AssignmentSubmission":
+        current_user_id = st.session_state.get('current_user_id')
+        assignmentsubmission.render(db, current_user_id)
+
+    elif page == "Attendance":
+        current_user_id = st.session_state.get('current_user_id')
+        attendance.render(db, current_user_id)
+
+    elif page == "Survey":
+        current_user_id = st.session_state.get('current_user_id')
+        survey.render(db, current_user_id)
+
 
 
 elif st.session_state.get('authentication_status') is False:
