@@ -148,18 +148,21 @@ class AssignmentService:
 
         return assignment_up_id
 
+   
     def delete_assignment(self, Role: str, Assignment_ID: int) -> bool:
         if self._CRUD_Allowed(Role) is False:
             raise PermissionError(
-                f"Role '{Role}' is not allowed to delete assignments")
-
+                f"Role '{Role}' is not allowed to delete assignments"
+            )
         if self._valid_Assignment_ID(Assignment_ID) is None:
             raise ValueError(f"Invalid Assignment_ID: {Assignment_ID!r}")
-
+        try:
+            self.submission_repo.delete_assignment(Assignment_ID)
+        except Exception:
+            pass
         assignment_del = self.repo.delete(Assignment_ID)
         if assignment_del is False:
             raise LookupError(f"Assignment ID {Assignment_ID} not found")
-
         return assignment_del
 
     def delete_assignment_by_module(self, Role: str, Module_ID: int) -> bool:
