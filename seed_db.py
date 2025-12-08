@@ -328,7 +328,7 @@ def insert_attendance(session):
                 max_sessions = module.SessionsPerWeek
                 # Most sessions attended, with some absences
                 attended = max(0, min(max_sessions, int(
-                    random.gauss(max_sessions - 0.5, 1))))
+                    random.gauss(max_sessions-0.2, 1))))
 
                 att = Attendance(
                     Module_ID=module.Module_ID,

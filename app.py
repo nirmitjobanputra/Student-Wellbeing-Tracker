@@ -1,4 +1,4 @@
-from app.models.models import Student, Module, Attendance, AssignmentSubmission, Assignment, Survey, User
+from app.models.models import Student, Module, Attendance, AssignmentSubmission, Assignment, Survey, User, StudentCourse
 from app.services.student_analytics_service import StudentAnalyticsService
 from app.views import students, modules, student, assignments, assignmentsubmission, attendance, survey
 from app.db.database import Database
@@ -174,19 +174,22 @@ if st.session_state.get('authentication_status'):
                 chart_data = []
                 for student in all_students:
                     # Calculate overall attendance
+                    # Each attendance record = one module for one week
                     attendance_records = session.query(Attendance).filter(
                         Attendance.Student_ID == student.Student_ID
                     ).all()
 
+                    if not attendance_records:
+                        continue
+
                     total_attended = sum(
                         a.SessionsAttended for a in attendance_records)
 
-                    # Get total sessions from all modules
-                    total_sessions = 0
-                    for module in all_modules:
-                        total_sessions += StudentAnalyticsService.calculate_total_sessions(
-                            module.Weeks, module.SessionsPerWeek
-                        )
+                    # Total possible = sum of SessionsPerWeek for each attendance record
+                    # (not all modules in system, only modules student attended)
+                    total_sessions = sum(
+                        a.module.SessionsPerWeek for a in attendance_records
+                    )
 
                     attendance_pct = StudentAnalyticsService.calculate_attendance_percentage(
                         total_attended, total_sessions
@@ -351,9 +354,6 @@ if st.session_state.get('authentication_status'):
                 alert_service = AlertListService(session)
                 alert_items = alert_service.get_alert_list()
                 alert_reason_strings = alert_service.generate_alert_report()
-                alert_service = AlertListService(session)
-                alert_items = alert_service.get_alert_list()
-                alert_reason_strings = alert_service.generate_alert_report()
 
                 # Pagination Setup
                 items_per_page = 15
@@ -378,7 +378,7 @@ if st.session_state.get('authentication_status'):
                     c2.write(alert.get("Student_ID"))
                     c3.write(f"{alert.get('First_Name','')} {alert.get('Last_Name','')}")
                     c4.write(alert.get("Course_Name", ""))
-                    c5.write(reason)
+                    c5.markdown(reason.replace("\n", "<br>"), unsafe_allow_html=True)
                 
                 # ---------- Pagination Buttons (bottom) ----------
                 st.markdown("---")
