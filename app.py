@@ -127,7 +127,7 @@ if st.session_state.get('authentication_status'):
 
         # Navigation
         st.header("Navigation")
-        page_options = ["Home", "Students", "Modules","Attendance"]
+        page_options = ["Home", "Students", "Modules", "Attendance"]
         if user_role in ["Admin", "AI Course Director", "Engineering Course Director"]:
             page_options.append("Assignments")
             page_options.append("AssignmentSubmission")
@@ -223,8 +223,16 @@ if st.session_state.get('authentication_status'):
                         StudentAnalyticsService.get_attendance_percentile_bin
                     )
 
+                    # Define all 10 bins in order
+                    all_bins = [f"{i*10}-{(i+1)*10}%" for i in range(10)]
+
                     grouped = chart_df.groupby('Attendance Bin', observed=False)[
                         'Average Grade'].mean().reset_index()
+
+                    # Create a DataFrame with all bins and merge to ensure all bins are present
+                    all_bins_df = pd.DataFrame({'Attendance Bin': all_bins})
+                    grouped = all_bins_df.merge(
+                        grouped, on='Attendance Bin', how='left')
                     grouped['Average Grade'] = grouped['Average Grade'].fillna(
                         0)
 
@@ -237,7 +245,7 @@ if st.session_state.get('authentication_status'):
                             'Average Grade': 'Average Grade (%)', 'Attendance Bin': 'Attendance Range'}
                     )
                     fig1.update_layout(xaxis_tickangle=-45)
-                    st.plotly_chart(fig1, width='stretch')
+                    st.plotly_chart(fig1, use_container_width=True)
                 else:
                     st.info(
                         "No grade data available for attendance vs grade chart.")
@@ -333,16 +341,16 @@ if st.session_state.get('authentication_status'):
                     st.plotly_chart(fig3, width='stretch')
                 else:
                     st.info("No stress/sleep data available.")
-                
+
                 st.subheader("Alert list: Students should be more aware of")
                 # ---------- Titles of Columns ----------
-                col1, col2, col3, col4, col5 = st.columns([1, 1, 1, 1, 2])  # Adjust column widths as needed
+                col1, col2, col3, col4, col5 = st.columns(
+                    [1, 1, 1, 1, 2])  # Adjust column widths as needed
                 col1.write("No.")
                 col2.write("Student ID")
                 col3.write("Student Name")
                 col4.write("Module Name")
                 col5.write("Reason")
-
 
                 # ---------- Display Alert list ----------
                 # Create a real SQLAlchemy session bound to the local sqlite DB
@@ -376,10 +384,12 @@ if st.session_state.get('authentication_status'):
                     c1, c2, c3, c4, c5 = st.columns([1, 1, 1, 1, 2])
                     c1.write(idx)
                     c2.write(alert.get("Student_ID"))
-                    c3.write(f"{alert.get('First_Name','')} {alert.get('Last_Name','')}")
+                    c3.write(
+                        f"{alert.get('First_Name', '')} {alert.get('Last_Name', '')}")
                     c4.write(alert.get("Course_Name", ""))
-                    c5.markdown(reason.replace("\n", "<br>"), unsafe_allow_html=True)
-                
+                    c5.markdown(reason.replace("\n", "<br>"),
+                                unsafe_allow_html=True)
+
                 # ---------- Pagination Buttons (bottom) ----------
                 st.markdown("---")
                 page_col1, page_col2, page_col3 = st.columns([1, 2, 1])
@@ -404,7 +414,6 @@ if st.session_state.get('authentication_status'):
                     session.close()
                 except Exception:
                     pass
-
 
     elif page == "Students":
         # Pass current user ID for authorization
@@ -436,7 +445,6 @@ if st.session_state.get('authentication_status'):
     elif page == "Survey":
         current_user_id = st.session_state.get('current_user_id')
         survey.render(db, current_user_id)
-
 
 
 elif st.session_state.get('authentication_status') is False:

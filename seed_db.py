@@ -323,12 +323,21 @@ def insert_attendance(session):
     attendance_records = []
     for sc in student_courses:
         course_modules = modules_by_course.get(sc.Course_ID, [])
+
+        # Assign each student a base attendance rate to create variety across bins
+        # This creates students with different attendance patterns (0-100%)
+        student_base_rate = random.random()  # 0.0 to 1.0
+
         for module in course_modules:
             for week in range(1, module.Weeks + 1):
                 max_sessions = module.SessionsPerWeek
-                # Most sessions attended, with some absences
-                attended = max(0, min(max_sessions, int(
-                    random.gauss(max_sessions-0.2, 1))))
+
+                # Use the student's base rate with some weekly variance
+                # This spreads students across all attendance bins
+                weekly_rate = max(
+                    0, min(1, student_base_rate + random.gauss(0, 0.15)))
+                attended = round(max_sessions * weekly_rate)
+                attended = max(0, min(max_sessions, attended))
 
                 att = Attendance(
                     Module_ID=module.Module_ID,
