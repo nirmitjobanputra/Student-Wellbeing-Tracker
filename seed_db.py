@@ -321,23 +321,45 @@ def insert_attendance(session):
         modules_by_course.setdefault(m.Course_ID, []).append(m)
 
     attendance_records = []
+    
+    # Assign students to different performance categories to ensure full range
+    student_ids = list(set([sc.Student_ID for sc in student_courses]))
+    random.shuffle(student_ids)  # randomize assignment
+    num = len(student_ids)
+    
+    # Distribute across 6 categories for full 0-100% coverage with all bins
+    excellent = set(student_ids[:int(num * 0.15)])  # 15% at 90-100%
+    very_good = set(student_ids[int(num * 0.15):int(num * 0.30)])  # 15% at 75-90%
+    good = set(student_ids[int(num * 0.30):int(num * 0.55)])  # 25% at 55-75%
+    fair = set(student_ids[int(num * 0.55):int(num * 0.75)])  # 20% at 35-55%
+    poor = set(student_ids[int(num * 0.75):int(num * 0.90)])  # 15% at 15-35%
+    struggling = set(student_ids[int(num * 0.90):])  # 10% at 0-15%
+    
     for sc in student_courses:
         course_modules = modules_by_course.get(sc.Course_ID, [])
-
-        # Assign each student a base attendance rate to create variety across bins
-        # This creates students with different attendance patterns (0-100%)
-        student_base_rate = random.random()  # 0.0 to 1.0
-
         for module in course_modules:
             for week in range(1, module.Weeks + 1):
                 max_sessions = module.SessionsPerWeek
-
-                # Use the student's base rate with some weekly variance
-                # This spreads students across all attendance bins
-                weekly_rate = max(
-                    0, min(1, student_base_rate + random.gauss(0, 0.15)))
-                attended = round(max_sessions * weekly_rate)
-                attended = max(0, min(max_sessions, attended))
+                
+                # Different attendance patterns by student category
+                if sc.Student_ID in excellent:
+                    # 90-100%: Almost perfect attendance
+                    attended = max_sessions if random.random() < 0.95 else max_sessions - 1
+                elif sc.Student_ID in very_good:
+                    # 75-90%: Attend most with occasional absences
+                    attended = max(0, min(max_sessions, round(random.gauss(max_sessions * 0.82, 0.3))))
+                elif sc.Student_ID in good:
+                    # 55-75%: Attend more than half consistently
+                    attended = max(0, min(max_sessions, round(random.gauss(max_sessions * 0.65, 0.4))))
+                elif sc.Student_ID in fair:
+                    # 35-55%: Attend less than half
+                    attended = max(0, min(max_sessions, round(random.gauss(max_sessions * 0.45, 0.35))))
+                elif sc.Student_ID in poor:
+                    # 15-35%: Poor attendance, centered at 25%
+                    attended = max(0, min(max_sessions, round(random.gauss(max_sessions * 0.25, 0.35))))
+                else:
+                    # 0-15%: Rarely attend, centered at 7.5%
+                    attended = max(0, min(max_sessions, int(random.gauss(max_sessions * 0.075, 0.2))))
 
                 att = Attendance(
                     Module_ID=module.Module_ID,
